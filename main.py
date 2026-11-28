@@ -10,12 +10,14 @@ from tutorial import Tutorial, TUTORIAL_PERFORMANCE_NAME
 from tutorial_prep import TutorialPrep
 from dog import DogPerformance
 from seal_performance import SealPerformance
+from cat_performance import CatPerformance
 
 
 SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 CHAPTER1_PERFORMANCE_NAME = '강아지의 후프 점프'
 CHAPTER2_PERFORMANCE_NAME = '물개의 공 받기'
+CHAPTER3_PERFORMANCE_NAME = '고양이의 접시 돌리기'
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
 
@@ -38,6 +40,9 @@ SEAL_PLAY = 14
 INTERMISSION = 15
 SEAL_CLOSING = 16
 SEAL_END = 17
+CAT_PREP = 18
+CAT_OPENING = 19
+CAT_READY = 20
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -65,6 +70,7 @@ tutorial_prep = None
 game_ui = None
 dog_performance = None
 seal_performance = None
+cat_performance = None
 guide_font = None
 control_dialogue_font = None
 mouse_ui_image = None
@@ -72,6 +78,7 @@ control_dialogue_image = None
 tutorial_end_dialogue = None
 dog_prep_dialogue = None
 seal_prep_dialogue = None
+cat_prep_dialogue = None
 greeting_active = False
 greeting_time = 0.0
 greeting_completed = False
@@ -222,6 +229,19 @@ def handle_events():
                             opening_time = 0.0
                             game_state = SEAL_OPENING
 
+            elif game_state == SEAL_END:
+                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                    game_state = CAT_PREP
+
+            elif game_state == CAT_PREP:
+                if event.key == SDLK_SPACE:
+                    cat_prep_dialogue.next()
+                elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                    if cat_prep_dialogue.finished:
+                        if cat_performance.handle_preparation_event(event):
+                            opening_time = 0.0
+                            game_state = CAT_OPENING
+
         # 단상 드래그 처리
         if game_state == TUTORIAL_PREP:
             tutorial_prep.handle_event(event)
@@ -247,6 +267,11 @@ def handle_events():
         if game_state == SEAL_PREP and seal_performance is not None:
             if event.type != SDL_KEYDOWN:
                 seal_performance.handle_preparation_event(event)
+            continue
+
+        if game_state == CAT_PREP and cat_performance is not None:
+            if event.type != SDL_KEYDOWN:
+                cat_performance.handle_preparation_event(event)
             continue
 
         if game_state == SEAL_PLAY and seal_performance is not None:
@@ -362,6 +387,11 @@ def update(dt):
         seal_performance.update_preparation(dt)
         mouse.update()
 
+    elif game_state == CAT_PREP:
+        cat_prep_dialogue.update(dt)
+        cat_performance.update_preparation(dt)
+        mouse.update()
+
     elif game_state == INTERMISSION:
         intermission_time += dt
         mouse.update()
@@ -396,6 +426,17 @@ def update(dt):
         if seal_closing_time >= SEAL_CLOSING_DURATION:
             seal_closing_time = SEAL_CLOSING_DURATION
             game_state = SEAL_END
+
+    elif game_state == CAT_OPENING:
+        opening_time += dt
+        cat_performance.update_stage(dt)
+        if opening_time >= OPENING_DURATION:
+            opening_time = OPENING_DURATION
+            cat_performance.begin_stage()
+            game_state = CAT_READY
+
+    elif game_state == CAT_READY:
+        cat_performance.update_stage(dt)
 
 
 # --------------------------------------------------
@@ -864,6 +905,52 @@ def draw_seal_closing():
     )
 
 
+def draw_cat_prep():
+    draw_background(ready_image)
+    game_ui.draw(
+        CHAPTER3_PERFORMANCE_NAME,
+        chapter='3장',
+        subtitle='준비'
+    )
+    cat_performance.draw_preparation()
+    mouse.draw()
+    cat_prep_dialogue.draw()
+
+
+def draw_cat_opening():
+    draw_background(play_image)
+    game_ui.draw(
+        CHAPTER3_PERFORMANCE_NAME,
+        chapter='3장',
+        subtitle='실전'
+    )
+    cat_performance.draw_stage()
+    progress = min(opening_time / OPENING_DURATION, 1.0)
+    move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(progress)
+    curtain_left.draw(
+        SCREEN_WIDTH / 2 - move_distance,
+        SCREEN_HEIGHT / 2,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+    curtain_right.draw(
+        SCREEN_WIDTH / 2 + move_distance,
+        SCREEN_HEIGHT / 2 + RIGHT_CURTAIN_Y_OFFSET,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+
+
+def draw_cat_ready():
+    draw_background(play_open_image)
+    game_ui.draw(
+        CHAPTER3_PERFORMANCE_NAME,
+        chapter='3장',
+        subtitle='실전'
+    )
+    cat_performance.draw_stage()
+
+
 # --------------------------------------------------
 # 전체 화면 그리기
 # --------------------------------------------------
@@ -922,6 +1009,15 @@ def draw():
     elif game_state in (SEAL_CLOSING, SEAL_END):
         draw_seal_closing()
 
+    elif game_state == CAT_PREP:
+        draw_cat_prep()
+
+    elif game_state == CAT_OPENING:
+        draw_cat_opening()
+
+    elif game_state == CAT_READY:
+        draw_cat_ready()
+
     update_canvas()
 
 
@@ -935,11 +1031,12 @@ def main():
     global curtain_left, curtain_right
     global button_normal, button_hover, button_pressed
     global mouse, dialogue, tutorial, tutorial_prep, game_ui
-    global dog_performance, seal_performance
+    global dog_performance, seal_performance, cat_performance
     global guide_font
     global control_dialogue_font
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
+    global cat_prep_dialogue
     global is_hover, is_pressed, opening_time
 
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -1012,6 +1109,7 @@ def main():
     game_ui = GameUI()
     dog_performance = DogPerformance()
     seal_performance = SealPerformance()
+    cat_performance = CatPerformance()
     tutorial_end_dialogue = Dialogue()
     tutorial_end_dialogue.lines = [
         '멋진 인사였어!',
@@ -1039,6 +1137,14 @@ def main():
         '준비가 끝나면 ENTER를 눌러 커튼을 열자!'
     ]
     seal_prep_dialogue.finished_hint = 'ENTER : 공연 준비 완료'
+
+    cat_prep_dialogue = Dialogue()
+    cat_prep_dialogue.lines = [
+        '다음 공연은 고양이의 접시 돌리기야!',
+        '접시와 막대기를 무대 위 원하는 위치로 드래그해 배치해줘.',
+        '두 소품을 모두 놓은 뒤 ENTER를 눌러 커튼을 열자!'
+    ]
+    cat_prep_dialogue.finished_hint = 'ENTER : 커튼 열기'
 
     # 초기 상태
     running = True
