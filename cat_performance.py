@@ -67,6 +67,9 @@ class CatPerformance:
     SUCCESS_ENDING_THROW_FRAME = 2
     SUCCESS_ENDING_CATCH_FRAME = 6
     SUCCESS_ENDING_SKY_Y = 570
+    CAT_ENDING_TAIL_APEX_SOURCE_X = 230
+    CAT_ENDING_TAIL_APEX_SOURCE_Y = 554
+    ENDING_PLATE_CATCH_HEIGHT = 0.30
 
     def __init__(self):
         asset_dir = os.path.join(
@@ -595,8 +598,32 @@ class CatPerformance:
         if self.ending_elapsed < throw_start:
             return start_x, start_y
 
-        catch_x = self.CAT_BACKSTAGE_X
-        catch_y = self.CAT_FOOT_Y + self.cat_height * 0.70
+        if kind == 'stick':
+            catch_x = self.CAT_BACKSTAGE_X + (
+                self.CAT_ENDING_TAIL_APEX_SOURCE_X
+                - self.cat_frame_width / 2
+            ) * self.CAT_WIDTH / self.cat_frame_width
+            tail_y_in_row = (
+                self.CAT_ENDING_TAIL_APEX_SOURCE_Y - self.cat_row_height
+            )
+            stick_bottom_offset = (
+                (self.STICK_SOURCE_TOP + self.STICK_SOURCE_BOTTOM) / 2
+                - self.STICK_SOURCE_BOTTOM
+            ) * self.STICK_HEIGHT / self.stick_source_height
+            catch_y = (
+                self.CAT_FOOT_Y
+                + (self.CAT_SOURCE_BOTTOM - tail_y_in_row)
+                * self.cat_height
+                / self.cat_source_height
+                - stick_bottom_offset
+                - self.cat_height * 0.10
+            )
+        else:
+            catch_x = self.CAT_BACKSTAGE_X
+            catch_y = (
+                self.CAT_FOOT_Y
+                + self.cat_height * self.ENDING_PLATE_CATCH_HEIGHT
+            )
         if self.ending_elapsed < catch_start:
             progress = min(
                 1.0,
