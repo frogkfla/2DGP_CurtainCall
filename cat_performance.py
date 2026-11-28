@@ -16,18 +16,18 @@ class CatPerformance:
     PLATE_WIDTH = 72
     PLATE_SOURCE_TOP = 272
     PLATE_SOURCE_BOTTOM = 461
-    PLATE_PALETTE_X = 116
-    PLATE_PALETTE_Y = 90
+    PLATE_PALETTE_X = 420
+    PLATE_PALETTE_Y = 170
     PLATE_PALETTE_WIDTH = 66
-    PALETTE_SPACING = 94
+    PALETTE_SPACING = 82
 
     STICK_HEIGHT = 104
     STICK_SOURCE_TOP = 126
     STICK_SOURCE_BOTTOM = 591
     STICK_SOURCE_LEFT_IN_FRAME = 112
     STICK_SOURCE_WIDTH = 72
-    STICK_PALETTE_X = 292
-    STICK_PALETTE_Y = 120
+    STICK_PALETTE_X = 140
+    STICK_PALETTE_Y = 170
     STICK_PALETTE_HEIGHT = 116
 
     STAGE_LEFT = 180
@@ -115,7 +115,7 @@ class CatPerformance:
     def _palette_position(self, kind, index):
         x = self.PLATE_PALETTE_X if kind == 'plate' else self.STICK_PALETTE_X
         y = self.PLATE_PALETTE_Y if kind == 'plate' else self.STICK_PALETTE_Y
-        return x, y + index * self.PALETTE_SPACING
+        return x + index * self.PALETTE_SPACING, y
 
     def _draw_cat(self, x, backstage=False):
         source_x0 = round(self.cat_frame * self.cat_frame_width)
@@ -156,7 +156,7 @@ class CatPerformance:
         return {
             'left_hand': (self.CAT_BACKSTAGE_X - width * 0.31, foot + self.cat_height * 0.69),
             'right_hand': (self.CAT_BACKSTAGE_X + width * 0.31, foot + self.cat_height * 0.69),
-            'head': (self.CAT_BACKSTAGE_X, foot + self.cat_height * 1.02),
+            'head': (self.CAT_BACKSTAGE_X, foot + self.cat_height * 1.19),
         }
 
     def _plate_target(self, index):
@@ -225,8 +225,6 @@ class CatPerformance:
             for kind in ('plate', 'stick'):
                 for index in range(self.MAX_SETS):
                     if self.items[kind][index] is not None:
-                        continue
-                    if kind == 'plate' and self.items['stick'][index] is None:
                         continue
                     if self._palette_hit(kind, index, x, y):
                         self.drag_kind, self.drag_index = kind, index
@@ -304,7 +302,7 @@ class CatPerformance:
                     self._draw_item(kind, item['x'], item['y'])
         for kind in ('plate', 'stick'):
             for index in range(self.MAX_SETS):
-                if self.items[kind][index] is not None or (kind == 'plate' and self.items['stick'][index] is None):
+                if self.items[kind][index] is not None:
                     continue
                 if self.drag_kind == kind and self.drag_index == index and self.drag_from_palette:
                     continue
