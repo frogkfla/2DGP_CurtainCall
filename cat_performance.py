@@ -154,8 +154,8 @@ class CatPerformance:
         foot = self.CAT_FOOT_Y
         width = self.CAT_WIDTH
         return {
-            'left_hand': (self.CAT_BACKSTAGE_X - width * 0.31, foot + self.cat_height * 0.78),
-            'right_hand': (self.CAT_BACKSTAGE_X + width * 0.31, foot + self.cat_height * 0.78),
+            'left_hand': (self.CAT_BACKSTAGE_X - width * 0.31, foot + self.cat_height * 0.82),
+            'right_hand': (self.CAT_BACKSTAGE_X + width * 0.31, foot + self.cat_height * 0.82),
             'head': (self.CAT_BACKSTAGE_X, foot + self.cat_height * 1.19),
         }
 
