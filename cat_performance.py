@@ -6,7 +6,7 @@ import os
 class CatPerformance:
     SCREEN_WIDTH = 1280
     CAT_COLUMNS = 8
-    CAT_ROWS = 1
+    CAT_ROWS = 2
     CAT_BACKSTAGE_X = 640
     CAT_FOOT_Y = 260
     CAT_WIDTH = 130
@@ -63,6 +63,10 @@ class CatPerformance:
     PLATE_WARNING_BOOST = 0.30
     PLATE_RESCUE_BOOST = 0.42
     PLATE_SPIN_COOLDOWN = 1.05
+    SUCCESS_ENDING_FRAME_INTERVAL = 0.18
+    SUCCESS_ENDING_THROW_FRAME = 2
+    SUCCESS_ENDING_CATCH_FRAME = 6
+    SUCCESS_ENDING_SKY_Y = 570
 
     def __init__(self):
         asset_dir = os.path.join(
@@ -130,6 +134,9 @@ class CatPerformance:
         self.candidate_y = 0.0
         self.cat_frame = 0
         self.cat_frame_timer = 0.0
+        self.ending_elapsed = 0.0
+        self.ending_frame = 0
+        self.success_ending = False
         self.active_plate_indices = []
         self.plate_states = {}
         self.selected_index = None
@@ -161,9 +168,10 @@ class CatPerformance:
         y = self.PLATE_PALETTE_Y if kind == 'plate' else self.STICK_PALETTE_Y
         return x + index * self.PALETTE_SPACING, y
 
-    def _draw_cat(self, x, backstage=False):
-        frame = self.cat_frame % self.CAT_COLUMNS
-        row = self.cat_frame // self.CAT_COLUMNS
+    def _draw_cat(self, x, backstage=False, frame=None, row=0):
+        if frame is None:
+            frame = self.cat_frame
+        frame %= self.CAT_COLUMNS
         source_x0 = round(frame * self.cat_frame_width)
         source_x1 = round((frame + 1) * self.cat_frame_width)
         source_y = round(
@@ -489,6 +497,8 @@ class CatPerformance:
             self._update_cat_animation(dt)
         if self.phase == 'playing':
             self._update_performance(dt, game_ui)
+        elif self.phase == 'ending':
+            self._update_success_ending(dt)
         elif self.phase == 'result':
             for state in self.plate_states.values():
                 if state['fallen']:
@@ -544,7 +554,6 @@ class CatPerformance:
             self._finish_performance(game_ui)
 
     def _finish_performance(self, game_ui):
-        self.phase = 'result'
         self.survived_count = sum(
             not self.plate_states[index]['fallen']
             for index in self.active_plate_indices
@@ -553,6 +562,64 @@ class CatPerformance:
         if self.survived_count and game_ui is not None and not self.rewarded:
             game_ui.reward_success()
             self.rewarded = True
+        if self.survived_count:
+            self.phase = 'ending'
+            self.success_ending = True
+            self.ending_elapsed = 0.0
+            self.ending_frame = 0
+        else:
+            self.phase = 'result'
+
+    def _update_success_ending(self, dt):
+        self.ending_elapsed += dt
+        self.ending_frame = min(
+            self.CAT_COLUMNS - 1,
+            int(self.ending_elapsed / self.SUCCESS_ENDING_FRAME_INTERVAL),
+        )
+        if self.ending_elapsed >= (
+            self.SUCCESS_ENDING_FRAME_INTERVAL * self.CAT_COLUMNS
+        ):
+            self.ending_frame = self.CAT_COLUMNS - 1
+            self.phase = 'result'
+
+    def _success_ending_item_position(self, kind, index, item):
+        start_x, start_y = self._animated_item_position(kind, index, item)
+        throw_start = (
+            self.SUCCESS_ENDING_THROW_FRAME
+            * self.SUCCESS_ENDING_FRAME_INTERVAL
+        )
+        catch_start = (
+            self.SUCCESS_ENDING_CATCH_FRAME
+            * self.SUCCESS_ENDING_FRAME_INTERVAL
+        )
+        if self.ending_elapsed < throw_start:
+            return start_x, start_y
+
+        catch_x = self.CAT_BACKSTAGE_X
+        catch_y = self.CAT_FOOT_Y + self.cat_height * 0.70
+        if self.ending_elapsed < catch_start:
+            progress = min(
+                1.0,
+                (self.ending_elapsed - throw_start)
+                / (catch_start - throw_start),
+            )
+            eased = progress * progress * (3.0 - 2.0 * progress)
+            x = start_x + (catch_x - start_x) * eased
+            y = start_y + (self.SUCCESS_ENDING_SKY_Y - start_y) * eased
+            y += math.sin(progress * math.pi) * 75.0
+            return x, y
+
+        catch_duration = (
+            self.CAT_COLUMNS - self.SUCCESS_ENDING_CATCH_FRAME
+        ) * self.SUCCESS_ENDING_FRAME_INTERVAL
+        progress = min(
+            1.0,
+            (self.ending_elapsed - catch_start) / catch_duration,
+        )
+        eased = progress * progress * (3.0 - 2.0 * progress)
+        x = catch_x
+        y = self.SUCCESS_ENDING_SKY_Y + (catch_y - self.SUCCESS_ENDING_SKY_Y) * eased
+        return x, y
 
     def _update_cat_animation(self, dt):
         self.cat_frame_timer += dt
@@ -579,14 +646,31 @@ class CatPerformance:
             self._draw_item(self.drag_kind, self.candidate_x, self.candidate_y)
 
     def draw_stage(self):
-        self._draw_cat(self.SCREEN_WIDTH - self.CAT_BACKSTAGE_X)
+        cat_x = self.SCREEN_WIDTH - self.CAT_BACKSTAGE_X
+        if self.phase == 'ending':
+            self._draw_cat(
+                cat_x, frame=self.ending_frame, row=1
+            )
+        elif self.phase == 'result' and self.success_ending:
+            self._draw_cat(
+                cat_x, frame=self.CAT_COLUMNS - 1, row=1
+            )
+        else:
+            self._draw_cat(cat_x, row=0)
         if self.stage_items is None:
             return
         for index, item in enumerate(self.stage_items['stick']):
             if item is not None:
-                x, y = self._animated_item_position('stick', index, item)
+                if self.phase == 'ending' or self.success_ending:
+                    x, y = self._success_ending_item_position(
+                        'stick', index, item
+                    )
+                else:
+                    x, y = self._animated_item_position(
+                        'stick', index, item
+                    )
                 frame = 0
-                if self.phase in ('playing', 'result'):
+                if self.phase in ('playing', 'result', 'ending'):
                     state = self.plate_states.get(index)
                     if state is not None and not state['fallen']:
                         frame = state['sprite_frame']
@@ -595,8 +679,21 @@ class CatPerformance:
         for index, item in enumerate(self.stage_items['plate']):
             if item is None:
                 continue
-            x, y = self._animated_item_position('plate', index, item)
+            if self.phase == 'ending' or self.success_ending:
+                x, y = self._success_ending_item_position(
+                    'plate', index, item
+                )
+            else:
+                x, y = self._animated_item_position('plate', index, item)
             frame = 0
+            if self.phase == 'ending' or (
+                self.phase == 'result' and self.success_ending
+            ):
+                state = self.plate_states.get(index)
+                if state is not None:
+                    frame = state['sprite_frame']
+                self._draw_item('plate', x, y, frame_index=frame)
+                continue
             if self.phase in ('playing', 'result') and index in self.plate_states:
                 state = self.plate_states[index]
                 speed = state['speed']
