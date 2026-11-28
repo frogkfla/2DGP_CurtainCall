@@ -11,9 +11,14 @@ class CatPerformance:
     CAT_WIDTH = 130
     CAT_SOURCE_TOP = 40
     CAT_SOURCE_BOTTOM = 321
+    # 첫째 줄 고양이 시트에서 화면 왼쪽 손(뒤쪽 화면 기준)의 중심 픽셀.
+    CAT_LEFT_HAND_SOURCE_Y = 209
     CAT_FRAME_INTERVAL = 0.16
-    # 첫째 줄 8프레임의 손 움직임에 맞춘 소품 높이 변화.
-    HAND_LIFT_BY_FRAME = (0, 3, 7, 4, 0, -3, -6, -2)
+    # 첫째 줄 스프라이트의 손 위치를 화면 픽셀로 환산한 프레임별 높이 변화.
+    LEFT_HAND_LIFT_BY_FRAME = (0, 1, 1, 1, 1, -1, -1, -1)
+    RIGHT_HAND_LIFT_BY_FRAME = (-1, 2, 2, 3, 3, -2, -5, -4)
+    RIGHT_HAND_EXTRA_HEIGHT = 6
+    HAND_STICK_RAISE = 50
     HEAD_LIFT_BY_FRAME = (0, 1, 2, 1, 0, -1, -2, -1)
 
     # 소품은 고양이 손/머리에 얹혔을 때 고양이보다 작게 보이도록 설정.
@@ -28,6 +33,7 @@ class CatPerformance:
     STICK_HEIGHT = 104
     STICK_SOURCE_TOP = 126
     STICK_SOURCE_BOTTOM = 591
+    STICK_VISIBLE_BOTTOM_SOURCE_Y = 338
     STICK_SOURCE_LEFT_IN_FRAME = 112
     STICK_SOURCE_WIDTH = 72
     STICK_PALETTE_X = 140
@@ -163,12 +169,39 @@ class CatPerformance:
         # 오인하지 않도록 X/Y 모두 좁은 스냅 범위를 사용한다.
         foot = self.CAT_FOOT_Y
         width = self.CAT_WIDTH
-        lift = self.HAND_LIFT_BY_FRAME[self.cat_frame]
+        cat_source_height = self.CAT_SOURCE_BOTTOM - self.CAT_SOURCE_TOP
+        stick_visible_end_offset = (
+            (self.STICK_SOURCE_TOP + self.STICK_SOURCE_BOTTOM) / 2
+            - self.STICK_VISIBLE_BOTTOM_SOURCE_Y
+        ) * self.STICK_HEIGHT / self.stick_source_height
+        hand_y = (
+            foot
+            + (self.CAT_SOURCE_BOTTOM - self.CAT_LEFT_HAND_SOURCE_Y)
+            * self.cat_height / cat_source_height
+            - stick_visible_end_offset
+            + self.HAND_STICK_RAISE
+        )
         return {
-            'left_hand': (self.CAT_BACKSTAGE_X - width * 0.31, foot + self.cat_height * 0.82 + lift),
-            'right_hand': (self.CAT_BACKSTAGE_X + width * 0.31, foot + self.cat_height * 0.82 + lift),
+            'left_hand': (
+                self.CAT_BACKSTAGE_X - width * 0.31,
+                hand_y + self._slot_lift('left_hand'),
+            ),
+            'right_hand': (
+                self.CAT_BACKSTAGE_X + width * 0.31,
+                hand_y + self._slot_lift('right_hand'),
+            ),
             'head': (self.CAT_BACKSTAGE_X, foot + self.cat_height * 1.19),
         }
+
+    def _slot_lift(self, slot):
+        if slot == 'left_hand':
+            return self.LEFT_HAND_LIFT_BY_FRAME[self.cat_frame]
+        if slot == 'right_hand':
+            return (
+                self.RIGHT_HAND_LIFT_BY_FRAME[self.cat_frame]
+                + self.RIGHT_HAND_EXTRA_HEIGHT
+            )
+        return 0
 
     def _plate_target(self, x, y):
         return x, y + self.STICK_HEIGHT * 0.43 + self.plate_height * 0.28
@@ -180,7 +213,7 @@ class CatPerformance:
             return item['x'], item['y'] + lift
         if slot not in ('left_hand', 'right_hand'):
             return item['x'], item['y']
-        lift = self.HAND_LIFT_BY_FRAME[self.cat_frame]
+        lift = self._slot_lift(slot)
         return item['x'], item['y'] + lift
 
     def _resolve_stick_drop(self, x, y):
@@ -188,7 +221,7 @@ class CatPerformance:
             if (abs(x - target_x) <= self.CAT_STICK_SNAP_X
                     and abs(y - target_y) <= self.CAT_STICK_SNAP_Y):
                 # 저장 좌표는 기본 손 높이. 실제 손 높이 변화는 그릴 때 적용.
-                return slot, target_x, target_y - self.HAND_LIFT_BY_FRAME[self.cat_frame]
+                return slot, target_x, target_y - self._slot_lift(slot)
         if self._inside_stage('stick', x, y):
             return None, x, y
         return None
@@ -198,11 +231,20 @@ class CatPerformance:
         candidates = [item for item in self.items['stick'] if item is not None]
         if not candidates:
             return None
-        targets = [
-            (item['x'], self._plate_target(item['x'], item['y'])[1]
-             + self.HAND_LIFT_BY_FRAME[self.cat_frame])
-            for index, item in enumerate(self.items['stick']) if item is not None
-        ]
+        targets = []
+        for index, item in enumerate(self.items['stick']):
+            if item is None:
+                continue
+            slot = self.stick_slots[index]
+            lift = (
+                self._slot_lift(slot)
+                if slot in ('left_hand', 'right_hand')
+                else self.HEAD_LIFT_BY_FRAME[self.cat_frame]
+                if slot == 'head'
+                else 0
+            )
+            base_target = self._plate_target(item['x'], item['y'])
+            targets.append((base_target[0], base_target[1] + lift))
         target = min(targets, key=lambda point: (x - point[0]) ** 2 + (y - point[1]) ** 2)
         if abs(x - target[0]) <= self.PLATE_SNAP_X and abs(y - target[1]) <= self.PLATE_SNAP_Y:
             return target
@@ -303,11 +345,11 @@ class CatPerformance:
                                      + (self._plate_target(
                                          self.items['stick'][i]['x'],
                                          self.items['stick'][i]['y'],
-                                     )[1] + self.HAND_LIFT_BY_FRAME[self.cat_frame] - pos[1]) ** 2,
+                                     )[1] + self._slot_lift(self.stick_slots[i]) - pos[1]) ** 2,
                     )
                     self.items['plate'][stick_index] = {
                         'x': pos[0],
-                        'y': pos[1] - self.HAND_LIFT_BY_FRAME[self.cat_frame],
+                        'y': pos[1] - self._slot_lift(self.stick_slots[stick_index]),
                     }
                     if stick_index != index:
                         self.items['plate'][index] = None

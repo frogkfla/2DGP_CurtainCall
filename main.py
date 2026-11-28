@@ -110,6 +110,13 @@ def asset_path(*parts):
     )
 
 
+def reset_dialogue(dialogue_object):
+    dialogue_object.line_index = 0
+    dialogue_object.visible_count = 0
+    dialogue_object.finished = False
+    dialogue_object.char_timer = 0.0
+
+
 def is_mouse_on_button(x, y):
     left = BUTTON_X - BUTTON_WIDTH / 2
     right = BUTTON_X + BUTTON_WIDTH / 2
@@ -128,7 +135,8 @@ def handle_events():
     global is_hover, is_pressed, opening_time, intermission_time
     global seal_closing_time
     global greeting_active, greeting_time, greeting_completed
-    global dog_performance
+    global dog_performance, seal_performance, cat_performance
+    global dog_prep_dialogue, seal_prep_dialogue, cat_prep_dialogue
 
     for event in get_events():
 
@@ -140,6 +148,23 @@ def handle_events():
 
             if event.key == SDLK_ESCAPE:
                 running = False
+                continue
+
+            # 테스트 바로가기: 숫자키로 각 공연 준비 화면에 진입한다.
+            if event.key in (SDLK_1, SDLK_KP_1):
+                dog_performance = DogPerformance()
+                reset_dialogue(dog_prep_dialogue)
+                game_state = CHAPTER1_PREP
+                continue
+            elif event.key in (SDLK_2, SDLK_KP_2):
+                seal_performance = SealPerformance()
+                reset_dialogue(seal_prep_dialogue)
+                game_state = SEAL_PREP
+                continue
+            elif event.key in (SDLK_3, SDLK_KP_3):
+                cat_performance = CatPerformance()
+                reset_dialogue(cat_prep_dialogue)
+                game_state = CAT_PREP
                 continue
 
             # 무대 뒤 게임 설명
