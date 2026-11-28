@@ -42,6 +42,7 @@ SEAL_CLOSING = 16
 CAT_PREP = 18
 CAT_OPENING = 19
 CAT_READY = 20
+CAT_CLOSING = 21
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -98,6 +99,7 @@ intermission_time = 0.0
 INTERMISSION_DURATION = 2.0
 SEAL_CLOSING_DURATION = 2.0
 seal_closing_time = 0.0
+cat_closing_time = 0.0
 CURTAIN_MOVE_DISTANCE = SCREEN_WIDTH / 2
 RIGHT_CURTAIN_Y_OFFSET = 20
 
@@ -134,6 +136,7 @@ def handle_events():
     global running, game_state
     global is_hover, is_pressed, opening_time, intermission_time
     global seal_closing_time
+    global cat_closing_time
     global greeting_active, greeting_time, greeting_completed
     global dog_performance, seal_performance, cat_performance
     global dog_prep_dialogue, seal_prep_dialogue, cat_prep_dialogue
@@ -263,7 +266,13 @@ def handle_events():
                             game_state = CAT_OPENING
 
             elif game_state == CAT_READY:
-                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                if (
+                    cat_performance.phase == 'result'
+                    and event.key in (SDLK_RETURN, SDLK_KP_ENTER)
+                ):
+                    cat_closing_time = 0.0
+                    game_state = CAT_CLOSING
+                elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     cat_performance.begin_stage()
                 else:
                     cat_performance.handle_performance_event(event)
@@ -360,6 +369,7 @@ def handle_events():
 def update(dt):
     global game_state, opening_time, intermission_time
     global seal_closing_time
+    global cat_closing_time
     global greeting_active, greeting_time, greeting_completed
 
     if game_state == READY:
@@ -463,6 +473,12 @@ def update(dt):
 
     elif game_state == CAT_READY:
         cat_performance.update_stage(dt, game_ui)
+
+    elif game_state == CAT_CLOSING:
+        cat_closing_time += dt
+        if cat_closing_time >= SEAL_CLOSING_DURATION:
+            cat_closing_time = SEAL_CLOSING_DURATION
+            game_state = CAT_PREP
 
 
 # --------------------------------------------------
@@ -999,8 +1015,33 @@ def draw_cat_ready():
     elif cat_performance.phase == 'result':
         draw_tutorial_control_bubble(
             prompt=f'공연 종료! 접시 {cat_performance.survived_count}개를 지켰어!',
-            hint='3 : 다시 준비'
+            hint='ENTER : 커튼 닫기'
         )
+
+
+def draw_cat_closing():
+    draw_background(play_open_image)
+    game_ui.draw(
+        CHAPTER3_PERFORMANCE_NAME,
+        chapter='3장',
+        subtitle='실전'
+    )
+    cat_performance.draw_stage()
+    game_ui.draw_stars(cat_performance.star_rating)
+    progress = min(cat_closing_time / SEAL_CLOSING_DURATION, 1.0)
+    move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(1.0 - progress)
+    curtain_left.draw(
+        SCREEN_WIDTH / 2 - move_distance,
+        SCREEN_HEIGHT / 2,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+    curtain_right.draw(
+        SCREEN_WIDTH / 2 + move_distance,
+        SCREEN_HEIGHT / 2 + RIGHT_CURTAIN_Y_OFFSET,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
 
 
 # --------------------------------------------------
@@ -1069,6 +1110,9 @@ def draw():
 
     elif game_state == CAT_READY:
         draw_cat_ready()
+
+    elif game_state == CAT_CLOSING:
+        draw_cat_closing()
 
     update_canvas()
 
