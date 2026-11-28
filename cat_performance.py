@@ -154,19 +154,13 @@ class CatPerformance:
         foot = self.CAT_FOOT_Y
         width = self.CAT_WIDTH
         return {
-            'left_hand': (self.CAT_BACKSTAGE_X - width * 0.31, foot + self.cat_height * 0.69),
-            'right_hand': (self.CAT_BACKSTAGE_X + width * 0.31, foot + self.cat_height * 0.69),
+            'left_hand': (self.CAT_BACKSTAGE_X - width * 0.31, foot + self.cat_height * 0.78),
+            'right_hand': (self.CAT_BACKSTAGE_X + width * 0.31, foot + self.cat_height * 0.78),
             'head': (self.CAT_BACKSTAGE_X, foot + self.cat_height * 1.19),
         }
 
-    def _plate_target(self, index):
-        stick = self.items['stick'][index]
-        if stick is None:
-            return None
-        return (
-            stick['x'],
-            stick['y'] + self.STICK_HEIGHT * 0.43 + self.plate_height * 0.28,
-        )
+    def _plate_target(self, x, y):
+        return x, y + self.STICK_HEIGHT * 0.43 + self.plate_height * 0.28
 
     def _resolve_stick_drop(self, x, y):
         for slot, (target_x, target_y) in self._stick_targets().items():
@@ -177,10 +171,14 @@ class CatPerformance:
             return None, x, y
         return None
 
-    def _resolve_plate_drop(self, index, x, y):
-        target = self._plate_target(index)
-        if target and abs(x - target[0]) <= self.PLATE_SNAP_X \
-                and abs(y - target[1]) <= self.PLATE_SNAP_Y:
+    def _resolve_plate_drop(self, x, y):
+        # 번호가 같은 막대에 종속시키지 않고, 접시 위치 주변의 아무 막대나 찾는다.
+        candidates = [item for item in self.items['stick'] if item is not None]
+        if not candidates:
+            return None
+        targets = [self._plate_target(item['x'], item['y']) for item in candidates]
+        target = min(targets, key=lambda point: (x - point[0]) ** 2 + (y - point[1]) ** 2)
+        if abs(x - target[0]) <= self.PLATE_SNAP_X and abs(y - target[1]) <= self.PLATE_SNAP_Y:
             return target
         return None
 
@@ -239,7 +237,7 @@ class CatPerformance:
             self.candidate_x = event.x + self.drag_offset_x
             self.candidate_y = 720 - event.y + self.drag_offset_y
             if self.drag_kind == 'plate':
-                pos = self._resolve_plate_drop(self.drag_index, self.candidate_x, self.candidate_y)
+                pos = self._resolve_plate_drop(self.candidate_x, self.candidate_y)
                 if pos:
                     self.candidate_x, self.candidate_y = pos
 
@@ -260,15 +258,26 @@ class CatPerformance:
                     self.stick_slots[index] = pos[0]
                     self.items[kind][index] = {'x': pos[1], 'y': pos[2]}
                     if self.items['plate'][index] is not None:
-                        px, py = self._plate_target(index)
+                        px, py = self._plate_target(
+                            self.items['stick'][index]['x'],
+                            self.items['stick'][index]['y'],
+                        )
                         self.items['plate'][index] = {'x': px, 'y': py}
                 elif not self.drag_from_palette:
                     self.items[kind][index] = {'x': self.drag_origin[0], 'y': self.drag_origin[1]}
                     self.stick_slots[index] = self.drag_origin[2]
             else:
-                pos = self._resolve_plate_drop(index, x, y)
+                pos = self._resolve_plate_drop(x, y)
                 if pos:
-                    self.items[kind][index] = {'x': pos[0], 'y': pos[1]}
+                    # 막대 번호와 관계없이, 목표 위치에 해당하는 막대 칸에 접시를 저장.
+                    stick_index = min(
+                        (i for i, stick in enumerate(self.items['stick']) if stick is not None),
+                        key=lambda i: (self.items['stick'][i]['x'] - pos[0]) ** 2
+                                     + (self.items['stick'][i]['y'] + self.STICK_HEIGHT * 0.43 - pos[1]) ** 2,
+                    )
+                    self.items['plate'][stick_index] = {'x': pos[0], 'y': pos[1]}
+                    if stick_index != index:
+                        self.items['plate'][index] = None
                 elif not self.drag_from_palette:
                     self.items[kind][index] = {'x': self.drag_origin[0], 'y': self.drag_origin[1]}
             self.drag_kind = self.drag_index = None
