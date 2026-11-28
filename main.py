@@ -39,7 +39,6 @@ SEAL_OPENING = 13
 SEAL_PLAY = 14
 INTERMISSION = 15
 SEAL_CLOSING = 16
-SEAL_END = 17
 CAT_PREP = 18
 CAT_OPENING = 19
 CAT_READY = 20
@@ -228,10 +227,6 @@ def handle_events():
                         if seal_performance.handle_preparation_event(event):
                             opening_time = 0.0
                             game_state = SEAL_OPENING
-
-            elif game_state == SEAL_END:
-                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
-                    game_state = CAT_PREP
 
             elif game_state == CAT_PREP:
                 if event.key == SDLK_SPACE:
@@ -425,7 +420,7 @@ def update(dt):
         seal_closing_time += dt
         if seal_closing_time >= SEAL_CLOSING_DURATION:
             seal_closing_time = SEAL_CLOSING_DURATION
-            game_state = SEAL_END
+            game_state = CAT_PREP
 
     elif game_state == CAT_OPENING:
         opening_time += dt
@@ -912,9 +907,9 @@ def draw_cat_prep():
         chapter='3장',
         subtitle='준비'
     )
+    cat_prep_dialogue.draw()
     cat_performance.draw_preparation()
     mouse.draw()
-    cat_prep_dialogue.draw()
 
 
 def draw_cat_opening():
@@ -1006,7 +1001,7 @@ def draw():
     elif game_state == SEAL_PLAY:
         draw_seal_play()
 
-    elif game_state in (SEAL_CLOSING, SEAL_END):
+    elif game_state == SEAL_CLOSING:
         draw_seal_closing()
 
     elif game_state == CAT_PREP:
@@ -1141,10 +1136,13 @@ def main():
     cat_prep_dialogue = Dialogue()
     cat_prep_dialogue.lines = [
         '다음 공연은 고양이의 접시 돌리기야!',
-        '접시와 막대기를 무대 위 원하는 위치로 드래그해 배치해줘.',
-        '두 소품을 모두 놓은 뒤 ENTER를 눌러 커튼을 열자!'
+        '먼저 막대기를 고양이 위에 드래그해 배치해줘.',
+        '막대기를 놓으면 접시를 막대 꼭대기로 끌어 올려줘.',
+        '준비가 끝나면 ENTER를 눌러 커튼을 열자!'
     ]
-    cat_prep_dialogue.finished_hint = 'ENTER : 커튼 열기'
+    cat_prep_dialogue.x = 960
+    cat_prep_dialogue.width = 500
+    cat_prep_dialogue.finished_hint = 'ENTER'
 
     # 초기 상태
     running = True

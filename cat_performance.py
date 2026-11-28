@@ -5,7 +5,7 @@ import os
 class CatPerformance:
     SCREEN_WIDTH = 1280
     CAT_COLUMNS = 8
-    CAT_BACKSTAGE_X = 930
+    CAT_BACKSTAGE_X = 640
     CAT_FOOT_Y = 260
     CAT_WIDTH = 130
     CAT_SOURCE_TOP = 40
@@ -26,12 +26,16 @@ class CatPerformance:
     STICK_SOURCE_WIDTH = 72
     STICK_PALETTE_X = 270
     STICK_PALETTE_Y = 135
-    STICK_PALETTE_HEIGHT = 120
+    STICK_PALETTE_HEIGHT = 180
 
     STAGE_LEFT = 180
     STAGE_RIGHT = 1100
-    STAGE_BOTTOM = 140
-    STAGE_TOP = 380
+    STAGE_BOTTOM = 80
+    STAGE_TOP = 680
+    CAT_STICK_SNAP_X = 100
+    CAT_STICK_SNAP_Y = 120
+    PLATE_SNAP_X = 100
+    PLATE_SNAP_Y = 110
 
     def __init__(self):
         asset_dir = os.path.join(
@@ -168,11 +172,58 @@ class CatPerformance:
 
     def _inside_stage(self, kind, x, y):
         width, height = self._dimensions(kind)
+        max_y = self.STAGE_TOP - height / 2
+        if kind == 'stick':
+            max_y = min(
+                max_y,
+                self.STAGE_TOP
+                - self.STICK_HEIGHT / 2
+                - self.plate_height
+            )
         return (
             self.STAGE_LEFT + width / 2 <= x <= self.STAGE_RIGHT - width / 2
             and self.STAGE_BOTTOM + height / 2 <= y
-            <= self.STAGE_TOP - height / 2
+            <= max_y
         )
+
+    def _stick_target(self):
+        return (
+            self.CAT_BACKSTAGE_X,
+            self.CAT_FOOT_Y + self.cat_height * 0.75
+        )
+
+    def _plate_target(self):
+        stick = self.items['stick']
+        if stick is None:
+            return None
+        return (
+            stick['x'],
+            stick['y']
+            + self.STICK_HEIGHT / 2
+            + self.plate_height / 2
+        )
+
+    def _resolve_stick_drop(self, x, y):
+        target_x, target_y = self._stick_target()
+        if (
+            abs(x - target_x) <= self.CAT_STICK_SNAP_X
+            and abs(y - target_y) <= self.CAT_STICK_SNAP_Y
+        ):
+            return target_x, target_y
+        if self._inside_stage('stick', x, y):
+            return x, y
+        return None
+
+    def _resolve_plate_drop(self, x, y):
+        target = self._plate_target()
+        if target is None:
+            return None
+        if (
+            abs(x - target[0]) <= self.PLATE_SNAP_X
+            and abs(y - target[1]) <= self.PLATE_SNAP_Y
+        ):
+            return target
+        return None
 
     def _inside_palette(self, kind, x, y):
         palette_x, palette_y = self._palette_position(kind)
@@ -227,6 +278,7 @@ class CatPerformance:
             for kind in ('plate', 'stick'):
                 if (
                     self.items[kind] is None
+                    and (kind != 'plate' or self.items['stick'] is not None)
                     and self._inside_palette(kind, x, y)
                 ):
                     self.drag_kind = kind
@@ -242,6 +294,13 @@ class CatPerformance:
         elif event.type == SDL_MOUSEMOTION and self.drag_kind:
             self.candidate_x = event.x + self.drag_offset_x
             self.candidate_y = 720 - event.y + self.drag_offset_y
+            if self.drag_kind == 'plate':
+                snapped = self._resolve_plate_drop(
+                    self.candidate_x,
+                    self.candidate_y
+                )
+                if snapped is not None:
+                    self.candidate_x, self.candidate_y = snapped
 
         elif event.type == SDL_MOUSEBUTTONUP and self.drag_kind:
             if event.button != SDL_BUTTON_LEFT:
@@ -252,8 +311,32 @@ class CatPerformance:
 
             if self._inside_palette(kind, x, y) and not self.drag_from_palette:
                 self.items[kind] = None
-            elif self._inside_stage(kind, x, y):
-                self.items[kind] = {'x': x, 'y': y}
+                if kind == 'stick':
+                    self.items['plate'] = None
+            elif kind == 'stick':
+                position = self._resolve_stick_drop(x, y)
+                if position is not None:
+                    self.items[kind] = {'x': position[0], 'y': position[1]}
+                    if self.items['plate'] is not None:
+                        plate_target = self._plate_target()
+                        self.items['plate'] = {
+                            'x': plate_target[0],
+                            'y': plate_target[1],
+                        }
+                elif not self.drag_from_palette:
+                    self.items[kind] = {
+                        'x': self.drag_origin[0],
+                        'y': self.drag_origin[1],
+                    }
+            elif kind == 'plate':
+                position = self._resolve_plate_drop(x, y)
+                if position is not None:
+                    self.items[kind] = {'x': position[0], 'y': position[1]}
+                elif not self.drag_from_palette:
+                    self.items[kind] = {
+                        'x': self.drag_origin[0],
+                        'y': self.drag_origin[1],
+                    }
             elif not self.drag_from_palette:
                 self.items[kind] = {
                     'x': self.drag_origin[0],
@@ -299,8 +382,12 @@ class CatPerformance:
             item = self.items[kind]
             if item is not None and self.drag_kind == kind:
                 continue
-            if item is None and not (
-                self.drag_kind == kind and self.drag_from_palette
+            if (
+                item is None
+                and (kind != 'plate' or self.items['stick'] is not None)
+                and not (
+                    self.drag_kind == kind and self.drag_from_palette
+                )
             ):
                 x, y = self._palette_position(kind)
                 self._draw_item(kind, x, y, palette=True)
