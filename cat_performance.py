@@ -603,6 +603,7 @@ class CatPerformance:
                 self.CAT_ENDING_TAIL_APEX_SOURCE_X
                 - self.cat_frame_width / 2
             ) * self.CAT_WIDTH / self.cat_frame_width
+            catch_x -= self.CAT_WIDTH * 0.025
             tail_y_in_row = (
                 self.CAT_ENDING_TAIL_APEX_SOURCE_Y - self.cat_row_height
             )
