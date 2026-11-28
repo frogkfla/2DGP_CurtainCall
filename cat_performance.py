@@ -12,31 +12,33 @@ class CatPerformance:
     CAT_SOURCE_BOTTOM = 321
     CAT_FRAME_INTERVAL = 0.16
 
-    # 무대 뒤에서 고양이의 손/머리 위에 얹혀 보이도록 소품 비율을 축소.
-    PLATE_WIDTH = 92
+    # 소품은 고양이 손/머리에 얹혔을 때 고양이보다 작게 보이도록 설정.
+    PLATE_WIDTH = 72
     PLATE_SOURCE_TOP = 272
     PLATE_SOURCE_BOTTOM = 461
-    PLATE_PALETTE_X = 120
-    PLATE_PALETTE_Y = 112
-    PLATE_PALETTE_WIDTH = 82
+    PLATE_PALETTE_X = 116
+    PLATE_PALETTE_Y = 90
+    PLATE_PALETTE_WIDTH = 66
+    PALETTE_SPACING = 94
 
-    STICK_HEIGHT = 142
+    STICK_HEIGHT = 104
     STICK_SOURCE_TOP = 126
     STICK_SOURCE_BOTTOM = 591
     STICK_SOURCE_LEFT_IN_FRAME = 112
     STICK_SOURCE_WIDTH = 72
-    STICK_PALETTE_X = 270
-    STICK_PALETTE_Y = 135
-    STICK_PALETTE_HEIGHT = 165
+    STICK_PALETTE_X = 292
+    STICK_PALETTE_Y = 120
+    STICK_PALETTE_HEIGHT = 116
 
     STAGE_LEFT = 180
     STAGE_RIGHT = 1100
     STAGE_BOTTOM = 80
     STAGE_TOP = 680
-    CAT_STICK_SNAP_X = 72
-    CAT_STICK_SNAP_Y = 76
-    PLATE_SNAP_X = 70
-    PLATE_SNAP_Y = 72
+    CAT_STICK_SNAP_X = 30
+    CAT_STICK_SNAP_Y = 32
+    PLATE_SNAP_X = 48
+    PLATE_SNAP_Y = 46
+    MAX_SETS = 3
 
     def __init__(self):
         asset_dir = os.path.join(
@@ -58,44 +60,36 @@ class CatPerformance:
         self.cat_height = (
             self.CAT_WIDTH * self.cat_source_height / self.cat_frame_width
         )
-
         self.plate_frame_width = self.plate_image.w / self.CAT_COLUMNS
-        self.plate_source_height = (
-            self.PLATE_SOURCE_BOTTOM - self.PLATE_SOURCE_TOP
-        )
+        self.plate_source_height = self.PLATE_SOURCE_BOTTOM - self.PLATE_SOURCE_TOP
         self.plate_source_y = self.plate_image.h - self.PLATE_SOURCE_BOTTOM
         self.plate_height = (
-            self.PLATE_WIDTH
-            * self.plate_source_height
-            / self.plate_frame_width
+            self.PLATE_WIDTH * self.plate_source_height / self.plate_frame_width
         )
         self.plate_palette_height = (
             self.PLATE_PALETTE_WIDTH
-            * self.plate_source_height
-            / self.plate_frame_width
+            * self.plate_source_height / self.plate_frame_width
         )
-
-        self.stick_frame_width = self.stick_image.w / self.CAT_COLUMNS
-        self.stick_source_height = (
-            self.STICK_SOURCE_BOTTOM - self.STICK_SOURCE_TOP
-        )
+        self.stick_source_height = self.STICK_SOURCE_BOTTOM - self.STICK_SOURCE_TOP
         self.stick_source_y = self.stick_image.h - self.STICK_SOURCE_BOTTOM
         self.stick_width = (
-            self.STICK_SOURCE_WIDTH
-            * self.STICK_HEIGHT
-            / self.stick_source_height
+            self.STICK_SOURCE_WIDTH * self.STICK_HEIGHT / self.stick_source_height
         )
         self.stick_palette_width = (
             self.STICK_SOURCE_WIDTH
-            * self.STICK_PALETTE_HEIGHT
-            / self.stick_source_height
+            * self.STICK_PALETTE_HEIGHT / self.stick_source_height
         )
 
-        self.phase = 'placing'
-        self.items = {'plate': None, 'stick': None}
-        self.stick_slot = None
+        # 각 번호가 막대 하나와 그 위 접시 하나를 뜻한다.
+        self.items = {
+            'stick': [None] * self.MAX_SETS,
+            'plate': [None] * self.MAX_SETS,
+        }
+        self.stick_slots = [None] * self.MAX_SETS
         self.stage_items = None
+        self.phase = 'placing'
         self.drag_kind = None
+        self.drag_index = None
         self.drag_from_palette = False
         self.drag_origin = None
         self.drag_offset_x = 0.0
@@ -107,7 +101,7 @@ class CatPerformance:
 
     @property
     def ready_to_open(self):
-        return all(self.items[name] is not None for name in ('plate', 'stick'))
+        return all(item is not None for item in self.items['stick'])
 
     def _dimensions(self, kind, palette=False):
         if kind == 'plate':
@@ -118,254 +112,171 @@ class CatPerformance:
             return self.stick_palette_width, self.STICK_PALETTE_HEIGHT
         return self.stick_width, self.STICK_HEIGHT
 
-    def _palette_position(self, kind):
-        if kind == 'plate':
-            return self.PLATE_PALETTE_X, self.PLATE_PALETTE_Y
-        return self.STICK_PALETTE_X, self.STICK_PALETTE_Y
+    def _palette_position(self, kind, index):
+        x = self.PLATE_PALETTE_X if kind == 'plate' else self.STICK_PALETTE_X
+        y = self.PLATE_PALETTE_Y if kind == 'plate' else self.STICK_PALETTE_Y
+        return x, y + index * self.PALETTE_SPACING
 
     def _draw_cat(self, x, backstage=False):
         source_x0 = round(self.cat_frame * self.cat_frame_width)
         source_x1 = round((self.cat_frame + 1) * self.cat_frame_width)
         self.cat_image.clip_composite_draw(
-            source_x0,
-            self.cat_source_y,
-            source_x1 - source_x0,
-            self.cat_source_height,
-            0,
-            'h' if backstage else '',
-            x,
-            self.CAT_FOOT_Y + self.cat_height / 2,
-            self.CAT_WIDTH,
-            self.cat_height
-        )
-
-    def _draw_plate(self, x, y, palette=False):
-        width, height = self._dimensions('plate', palette)
-        frame_width = self.plate_frame_width
-        self.plate_image.clip_draw(
-            0,
-            self.plate_source_y,
-            round(frame_width),
-            self.plate_source_height,
-            x,
-            y,
-            width,
-            height
-        )
-
-    def _draw_stick(self, x, y, palette=False):
-        width, height = self._dimensions('stick', palette)
-        self.stick_image.clip_draw(
-            self.STICK_SOURCE_LEFT_IN_FRAME,
-            self.stick_source_y,
-            self.STICK_SOURCE_WIDTH,
-            self.stick_source_height,
-            x,
-            y,
-            width,
-            height
+            source_x0, self.cat_source_y, source_x1 - source_x0,
+            self.cat_source_height, 0, 'h' if backstage else '', x,
+            self.CAT_FOOT_Y + self.cat_height / 2, self.CAT_WIDTH, self.cat_height
         )
 
     def _draw_item(self, kind, x, y, palette=False):
+        width, height = self._dimensions(kind, palette)
         if kind == 'plate':
-            self._draw_plate(x, y, palette)
+            self.plate_image.clip_draw(
+                0, self.plate_source_y, round(self.plate_frame_width),
+                self.plate_source_height, x, y, width, height
+            )
         else:
-            self._draw_stick(x, y, palette)
+            self.stick_image.clip_draw(
+                self.STICK_SOURCE_LEFT_IN_FRAME, self.stick_source_y,
+                self.STICK_SOURCE_WIDTH, self.stick_source_height,
+                x, y, width, height
+            )
 
     def _inside_stage(self, kind, x, y):
         width, height = self._dimensions(kind)
-        max_y = self.STAGE_TOP - height / 2
-        if kind == 'stick':
-            max_y = min(
-                max_y,
-                self.STAGE_TOP
-                - self.STICK_HEIGHT / 2
-                - self.plate_height
-            )
         return (
             self.STAGE_LEFT + width / 2 <= x <= self.STAGE_RIGHT - width / 2
             and self.STAGE_BOTTOM + height / 2 <= y
-            <= max_y
+            <= self.STAGE_TOP - height / 2
         )
 
-    def _stick_target(self):
-        # 좌표는 고양이 발 위치 기준. 고양이 스프라이트 프레임에 맞춘
-        # 왼손, 오른손, 머리의 세 배치 지점.
+    def _stick_targets(self):
+        # 화면의 세 영역에 별도로 판정 구간을 둬 손 사이 중앙을 머리로
+        # 오인하지 않도록 X/Y 모두 좁은 스냅 범위를 사용한다.
+        foot = self.CAT_FOOT_Y
+        width = self.CAT_WIDTH
         return {
-            'left_hand': (
-                self.CAT_BACKSTAGE_X - self.CAT_WIDTH * 0.27,
-                self.CAT_FOOT_Y + self.cat_height * 0.70,
-            ),
-            'right_hand': (
-                self.CAT_BACKSTAGE_X + self.CAT_WIDTH * 0.27,
-                self.CAT_FOOT_Y + self.cat_height * 0.70,
-            ),
-            'head': (
-                self.CAT_BACKSTAGE_X,
-                self.CAT_FOOT_Y + self.cat_height * 0.98,
-            ),
+            'left_hand': (self.CAT_BACKSTAGE_X - width * 0.31, foot + self.cat_height * 0.69),
+            'right_hand': (self.CAT_BACKSTAGE_X + width * 0.31, foot + self.cat_height * 0.69),
+            'head': (self.CAT_BACKSTAGE_X, foot + self.cat_height * 1.02),
         }
 
-    def _plate_target(self):
-        stick = self.items['stick']
+    def _plate_target(self, index):
+        stick = self.items['stick'][index]
         if stick is None:
             return None
         return (
             stick['x'],
-            stick['y'] + self.STICK_HEIGHT * 0.43 + self.plate_height * 0.28
+            stick['y'] + self.STICK_HEIGHT * 0.43 + self.plate_height * 0.28,
         )
 
     def _resolve_stick_drop(self, x, y):
-        for slot, (target_x, target_y) in self._stick_target().items():
-            if (
-                abs(x - target_x) <= self.CAT_STICK_SNAP_X
-                and abs(y - target_y) <= self.CAT_STICK_SNAP_Y
-            ):
+        for slot, (target_x, target_y) in self._stick_targets().items():
+            if (abs(x - target_x) <= self.CAT_STICK_SNAP_X
+                    and abs(y - target_y) <= self.CAT_STICK_SNAP_Y):
                 return slot, target_x, target_y
         if self._inside_stage('stick', x, y):
             return None, x, y
         return None
 
-    def _resolve_plate_drop(self, x, y):
-        target = self._plate_target()
-        if target is None:
-            return None
-        if (
-            abs(x - target[0]) <= self.PLATE_SNAP_X
-            and abs(y - target[1]) <= self.PLATE_SNAP_Y
-        ):
+    def _resolve_plate_drop(self, index, x, y):
+        target = self._plate_target(index)
+        if target and abs(x - target[0]) <= self.PLATE_SNAP_X \
+                and abs(y - target[1]) <= self.PLATE_SNAP_Y:
             return target
         return None
 
-    def _inside_palette(self, kind, x, y):
-        palette_x, palette_y = self._palette_position(kind)
+    def _palette_hit(self, kind, index, x, y):
+        px, py = self._palette_position(kind, index)
         width, height = self._dimensions(kind, palette=True)
-        return (
-            abs(x - palette_x) <= width / 2 + 10
-            and abs(y - palette_y) <= height / 2 + 10
-        )
+        return abs(x - px) <= width / 2 + 10 and abs(y - py) <= height / 2 + 10
 
     def handle_preparation_event(self, event):
         if self.phase != 'placing':
             return False
-
         if event.type == SDL_KEYDOWN:
             if event.key in (SDLK_RETURN, SDLK_KP_ENTER) and self.ready_to_open:
-                # 무대 뒤에서 정한 X 위치를 관객석 시점에 맞게 반전한다.
                 self.stage_items = {
-                    name: {
-                        'x': self.SCREEN_WIDTH - item['x'],
-                        'y': item['y'],
-                    }
-                    for name, item in self.items.items()
+                    kind: [
+                        None if item is None else {
+                            'x': self.SCREEN_WIDTH - item['x'], 'y': item['y']
+                        }
+                        for item in items
+                    ]
+                    for kind, items in self.items.items()
                 }
                 self.phase = 'opening'
                 return True
             return False
 
-        if event.type == SDL_MOUSEBUTTONDOWN:
-            if event.button != SDL_BUTTON_LEFT:
-                return False
-            x = event.x
-            y = 720 - event.y
-
+        if event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
+            x, y = event.x, 720 - event.y
+            # 놓인 접시/막대를 먼저 집어 다시 옮길 수 있게 한다.
             for kind in ('plate', 'stick'):
-                item = self.items[kind]
-                if item is None:
-                    continue
-                width, height = self._dimensions(kind)
-                if (
-                    abs(x - item['x']) <= width / 2 + 8
-                    and abs(y - item['y']) <= height / 2 + 8
-                ):
-                    self.drag_kind = kind
-                    self.drag_from_palette = False
-                    self.drag_origin = (item['x'], item['y'])
-                    self.candidate_x = item['x']
-                    self.candidate_y = item['y']
-                    self.drag_offset_x = item['x'] - x
-                    self.drag_offset_y = item['y'] - y
-                    return False
-
+                for index in range(self.MAX_SETS):
+                    item = self.items[kind][index]
+                    if item is None:
+                        continue
+                    w, h = self._dimensions(kind)
+                    if abs(x - item['x']) <= w / 2 + 7 and abs(y - item['y']) <= h / 2 + 7:
+                        self.drag_kind, self.drag_index = kind, index
+                        self.drag_from_palette = False
+                        self.drag_origin = (item['x'], item['y'], self.stick_slots[index])
+                        self.drag_offset_x, self.drag_offset_y = item['x'] - x, item['y'] - y
+                        return False
             for kind in ('plate', 'stick'):
-                if (
-                    self.items[kind] is None
-                    and (kind != 'plate' or self.items['stick'] is not None)
-                    and self._inside_palette(kind, x, y)
-                ):
-                    self.drag_kind = kind
-                    self.drag_from_palette = True
-                    self.drag_origin = None
-                    palette_x, palette_y = self._palette_position(kind)
-                    self.drag_offset_x = palette_x - x
-                    self.drag_offset_y = palette_y - y
-                    self.candidate_x = palette_x
-                    self.candidate_y = palette_y
-                    return False
+                for index in range(self.MAX_SETS):
+                    if self.items[kind][index] is not None:
+                        continue
+                    if kind == 'plate' and self.items['stick'][index] is None:
+                        continue
+                    if self._palette_hit(kind, index, x, y):
+                        self.drag_kind, self.drag_index = kind, index
+                        self.drag_from_palette = True
+                        self.drag_origin = None
+                        px, py = self._palette_position(kind, index)
+                        self.drag_offset_x, self.drag_offset_y = px - x, py - y
+                        self.candidate_x, self.candidate_y = px, py
+                        return False
 
-        elif event.type == SDL_MOUSEMOTION and self.drag_kind:
+        elif event.type == SDL_MOUSEMOTION and self.drag_kind is not None:
             self.candidate_x = event.x + self.drag_offset_x
             self.candidate_y = 720 - event.y + self.drag_offset_y
             if self.drag_kind == 'plate':
-                snapped = self._resolve_plate_drop(
-                    self.candidate_x,
-                    self.candidate_y
-                )
-                if snapped is not None:
-                    self.candidate_x, self.candidate_y = snapped
+                pos = self._resolve_plate_drop(self.drag_index, self.candidate_x, self.candidate_y)
+                if pos:
+                    self.candidate_x, self.candidate_y = pos
 
-        elif event.type == SDL_MOUSEBUTTONUP and self.drag_kind:
+        elif event.type == SDL_MOUSEBUTTONUP and self.drag_kind is not None:
             if event.button != SDL_BUTTON_LEFT:
                 return False
             x = event.x + self.drag_offset_x
             y = 720 - event.y + self.drag_offset_y
-            kind = self.drag_kind
-
-            if self._inside_palette(kind, x, y) and not self.drag_from_palette:
-                self.items[kind] = None
+            kind, index = self.drag_kind, self.drag_index
+            if self._palette_hit(kind, index, x, y) and not self.drag_from_palette:
+                self.items[kind][index] = None
                 if kind == 'stick':
-                    self.items['plate'] = None
-                    self.stick_slot = None
+                    self.items['plate'][index] = None
+                    self.stick_slots[index] = None
             elif kind == 'stick':
-                position = self._resolve_stick_drop(x, y)
-                if position is not None:
-                    self.stick_slot = position[0]
-                    self.items[kind] = {
-                        'x': position[1], 'y': position[2]
-                    }
-                    if self.items['plate'] is not None:
-                        plate_target = self._plate_target()
-                        self.items['plate'] = {
-                            'x': plate_target[0],
-                            'y': plate_target[1],
-                        }
+                pos = self._resolve_stick_drop(x, y)
+                if pos:
+                    self.stick_slots[index] = pos[0]
+                    self.items[kind][index] = {'x': pos[1], 'y': pos[2]}
+                    if self.items['plate'][index] is not None:
+                        px, py = self._plate_target(index)
+                        self.items['plate'][index] = {'x': px, 'y': py}
                 elif not self.drag_from_palette:
-                    self.stick_slot = self.drag_origin[2] if len(self.drag_origin) > 2 else None
-                    self.items[kind] = {
-                        'x': self.drag_origin[0],
-                        'y': self.drag_origin[1],
-                    }
-            elif kind == 'plate':
-                position = self._resolve_plate_drop(x, y)
-                if position is not None:
-                    self.items[kind] = {'x': position[0], 'y': position[1]}
+                    self.items[kind][index] = {'x': self.drag_origin[0], 'y': self.drag_origin[1]}
+                    self.stick_slots[index] = self.drag_origin[2]
+            else:
+                pos = self._resolve_plate_drop(index, x, y)
+                if pos:
+                    self.items[kind][index] = {'x': pos[0], 'y': pos[1]}
                 elif not self.drag_from_palette:
-                    self.items[kind] = {
-                        'x': self.drag_origin[0],
-                        'y': self.drag_origin[1],
-                    }
-            elif not self.drag_from_palette:
-                self.items[kind] = {
-                    'x': self.drag_origin[0],
-                    'y': self.drag_origin[1],
-                }
-
-            self.drag_kind = None
+                    self.items[kind][index] = {'x': self.drag_origin[0], 'y': self.drag_origin[1]}
+            self.drag_kind = self.drag_index = None
             self.drag_from_palette = False
             self.drag_origin = None
-            self.drag_offset_x = 0.0
-            self.drag_offset_y = 0.0
-
+            self.drag_offset_x = self.drag_offset_y = 0.0
         return False
 
     def update_preparation(self, dt):
@@ -387,40 +298,26 @@ class CatPerformance:
 
     def draw_preparation(self):
         self._draw_cat(self.CAT_BACKSTAGE_X, backstage=True)
-
         for kind in ('stick', 'plate'):
-            item = self.items[kind]
-            if item is not None and not (
-                self.drag_kind == kind and not self.drag_from_palette
-            ):
-                self._draw_item(kind, item['x'], item['y'])
-
+            for index, item in enumerate(self.items[kind]):
+                if item is not None and not (self.drag_kind == kind and self.drag_index == index):
+                    self._draw_item(kind, item['x'], item['y'])
         for kind in ('plate', 'stick'):
-            item = self.items[kind]
-            if item is not None and self.drag_kind == kind:
-                continue
-            if (
-                item is None
-                and (kind != 'plate' or self.items['stick'] is not None)
-                and not (
-                    self.drag_kind == kind and self.drag_from_palette
-                )
-            ):
-                x, y = self._palette_position(kind)
-                self._draw_item(kind, x, y, palette=True)
-
-        if self.drag_kind:
-            self._draw_item(
-                self.drag_kind,
-                self.candidate_x,
-                self.candidate_y
-            )
+            for index in range(self.MAX_SETS):
+                if self.items[kind][index] is not None or (kind == 'plate' and self.items['stick'][index] is None):
+                    continue
+                if self.drag_kind == kind and self.drag_index == index and self.drag_from_palette:
+                    continue
+                px, py = self._palette_position(kind, index)
+                self._draw_item(kind, px, py, palette=True)
+        if self.drag_kind is not None:
+            self._draw_item(self.drag_kind, self.candidate_x, self.candidate_y)
 
     def draw_stage(self):
-        cat_x = self.SCREEN_WIDTH - self.CAT_BACKSTAGE_X
-        self._draw_cat(cat_x)
+        self._draw_cat(self.SCREEN_WIDTH - self.CAT_BACKSTAGE_X)
         if self.stage_items is None:
             return
         for kind in ('stick', 'plate'):
-            item = self.stage_items[kind]
-            self._draw_item(kind, item['x'], item['y'])
+            for item in self.stage_items[kind]:
+                if item is not None:
+                    self._draw_item(kind, item['x'], item['y'])
