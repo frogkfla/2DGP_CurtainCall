@@ -12,30 +12,31 @@ class CatPerformance:
     CAT_SOURCE_BOTTOM = 321
     CAT_FRAME_INTERVAL = 0.16
 
-    PLATE_WIDTH = 142
+    # 무대 뒤에서 고양이의 손/머리 위에 얹혀 보이도록 소품 비율을 축소.
+    PLATE_WIDTH = 92
     PLATE_SOURCE_TOP = 272
     PLATE_SOURCE_BOTTOM = 461
     PLATE_PALETTE_X = 120
     PLATE_PALETTE_Y = 112
-    PLATE_PALETTE_WIDTH = 88
+    PLATE_PALETTE_WIDTH = 82
 
-    STICK_HEIGHT = 230
+    STICK_HEIGHT = 142
     STICK_SOURCE_TOP = 126
     STICK_SOURCE_BOTTOM = 591
     STICK_SOURCE_LEFT_IN_FRAME = 112
     STICK_SOURCE_WIDTH = 72
     STICK_PALETTE_X = 270
     STICK_PALETTE_Y = 135
-    STICK_PALETTE_HEIGHT = 180
+    STICK_PALETTE_HEIGHT = 165
 
     STAGE_LEFT = 180
     STAGE_RIGHT = 1100
     STAGE_BOTTOM = 80
     STAGE_TOP = 680
-    CAT_STICK_SNAP_X = 100
-    CAT_STICK_SNAP_Y = 120
-    PLATE_SNAP_X = 100
-    PLATE_SNAP_Y = 110
+    CAT_STICK_SNAP_X = 72
+    CAT_STICK_SNAP_Y = 76
+    PLATE_SNAP_X = 70
+    PLATE_SNAP_Y = 72
 
     def __init__(self):
         asset_dir = os.path.join(
@@ -92,6 +93,7 @@ class CatPerformance:
 
         self.phase = 'placing'
         self.items = {'plate': None, 'stick': None}
+        self.stick_slot = None
         self.stage_items = None
         self.drag_kind = None
         self.drag_from_palette = False
@@ -187,10 +189,22 @@ class CatPerformance:
         )
 
     def _stick_target(self):
-        return (
-            self.CAT_BACKSTAGE_X,
-            self.CAT_FOOT_Y + self.cat_height * 0.75
-        )
+        # 좌표는 고양이 발 위치 기준. 고양이 스프라이트 프레임에 맞춘
+        # 왼손, 오른손, 머리의 세 배치 지점.
+        return {
+            'left_hand': (
+                self.CAT_BACKSTAGE_X - self.CAT_WIDTH * 0.27,
+                self.CAT_FOOT_Y + self.cat_height * 0.70,
+            ),
+            'right_hand': (
+                self.CAT_BACKSTAGE_X + self.CAT_WIDTH * 0.27,
+                self.CAT_FOOT_Y + self.cat_height * 0.70,
+            ),
+            'head': (
+                self.CAT_BACKSTAGE_X,
+                self.CAT_FOOT_Y + self.cat_height * 0.98,
+            ),
+        }
 
     def _plate_target(self):
         stick = self.items['stick']
@@ -198,20 +212,18 @@ class CatPerformance:
             return None
         return (
             stick['x'],
-            stick['y']
-            + self.STICK_HEIGHT / 2
-            + self.plate_height / 2
+            stick['y'] + self.STICK_HEIGHT * 0.43 + self.plate_height * 0.28
         )
 
     def _resolve_stick_drop(self, x, y):
-        target_x, target_y = self._stick_target()
-        if (
-            abs(x - target_x) <= self.CAT_STICK_SNAP_X
-            and abs(y - target_y) <= self.CAT_STICK_SNAP_Y
-        ):
-            return target_x, target_y
+        for slot, (target_x, target_y) in self._stick_target().items():
+            if (
+                abs(x - target_x) <= self.CAT_STICK_SNAP_X
+                and abs(y - target_y) <= self.CAT_STICK_SNAP_Y
+            ):
+                return slot, target_x, target_y
         if self._inside_stage('stick', x, y):
-            return x, y
+            return None, x, y
         return None
 
     def _resolve_plate_drop(self, x, y):
@@ -313,10 +325,14 @@ class CatPerformance:
                 self.items[kind] = None
                 if kind == 'stick':
                     self.items['plate'] = None
+                    self.stick_slot = None
             elif kind == 'stick':
                 position = self._resolve_stick_drop(x, y)
                 if position is not None:
-                    self.items[kind] = {'x': position[0], 'y': position[1]}
+                    self.stick_slot = position[0]
+                    self.items[kind] = {
+                        'x': position[1], 'y': position[2]
+                    }
                     if self.items['plate'] is not None:
                         plate_target = self._plate_target()
                         self.items['plate'] = {
@@ -324,6 +340,7 @@ class CatPerformance:
                             'y': plate_target[1],
                         }
                 elif not self.drag_from_palette:
+                    self.stick_slot = self.drag_origin[2] if len(self.drag_origin) > 2 else None
                     self.items[kind] = {
                         'x': self.drag_origin[0],
                         'y': self.drag_origin[1],
