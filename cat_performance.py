@@ -24,8 +24,8 @@ class CatPerformance:
 
     # 소품은 고양이 손/머리에 얹혔을 때 고양이보다 작게 보이도록 설정.
     PLATE_WIDTH = 72
-    PLATE_SOURCE_TOP = 272
-    PLATE_SOURCE_BOTTOM = 461
+    PLATE_SOURCE_TOP = 268
+    PLATE_SOURCE_BOTTOM = 463
     PLATE_PALETTE_X = 420
     PLATE_PALETTE_Y = 170
     PLATE_PALETTE_WIDTH = 66
@@ -35,7 +35,7 @@ class CatPerformance:
     STICK_SOURCE_TOP = 126
     STICK_SOURCE_BOTTOM = 591
     STICK_VISIBLE_BOTTOM_SOURCE_Y = 338
-    STICK_SOURCE_LEFT_IN_FRAME = 112
+    STICK_SOURCE_LEFT_BY_FRAME = (115, 111, 106, 101, 96, 92, 87, 85)
     STICK_SOURCE_WIDTH = 72
     STICK_PALETTE_X = 140
     STICK_PALETTE_Y = 170
@@ -185,7 +185,7 @@ class CatPerformance:
             frame = int(frame_index) % self.CAT_COLUMNS
             self.stick_image.clip_draw(
                 round(frame * self.stick_frame_width)
-                + self.STICK_SOURCE_LEFT_IN_FRAME,
+                + self.STICK_SOURCE_LEFT_BY_FRAME[frame],
                 self.stick_source_y,
                 self.STICK_SOURCE_WIDTH, self.stick_source_height,
                 x, y, width, height
@@ -424,8 +424,10 @@ class CatPerformance:
         for order, index in enumerate(self.active_plate_indices):
             self.plate_states[index] = {
                 'speed': 1.0,
-                'frame_progress': order * 0.25,
-                'sprite_frame': order % self.CAT_COLUMNS,
+                'frame_progress': order * self.CAT_COLUMNS / self.MAX_SETS,
+                'sprite_frame': int(
+                    order * self.CAT_COLUMNS / self.MAX_SETS
+                ) % self.CAT_COLUMNS,
                 'decay': self.PLATE_DECAY_RATES[order],
                 'cooldown': 0.0,
                 'fallen': False,
