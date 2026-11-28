@@ -137,6 +137,7 @@ class CatPerformance:
         self.candidate_y = 0.0
         self.cat_frame = 0
         self.cat_frame_timer = 0.0
+        self.waiting_elapsed = 0.0
         self.ending_elapsed = 0.0
         self.ending_frame = 0
         self.success_ending = False
@@ -417,6 +418,9 @@ class CatPerformance:
 
     def begin_stage(self):
         if self.phase == 'opening':
+            self.phase = 'waiting'
+            self.waiting_elapsed = 0.0
+        elif self.phase == 'waiting':
             self._start_performance()
 
     def _start_performance(self):
@@ -496,8 +500,10 @@ class CatPerformance:
         self.recent_message_time = 1.0
 
     def update_stage(self, dt, game_ui=None):
-        if self.phase in ('opening', 'playing'):
+        if self.phase in ('opening', 'playing', 'waiting'):
             self._update_cat_animation(dt)
+        if self.phase == 'waiting':
+            self.waiting_elapsed += dt
         if self.phase == 'playing':
             self._update_performance(dt, game_ui)
         elif self.phase == 'ending':
@@ -698,7 +704,12 @@ class CatPerformance:
                         'stick', index, item
                     )
                 frame = 0
-                if self.phase in ('playing', 'result', 'ending'):
+                if self.phase == 'waiting':
+                    frame = int(
+                        self.waiting_elapsed * self.PLATE_FRAME_ADVANCE_RATE
+                        + index * self.CAT_COLUMNS / self.MAX_SETS
+                    ) % self.CAT_COLUMNS
+                elif self.phase in ('playing', 'result', 'ending'):
                     state = self.plate_states.get(index)
                     if state is not None and not state['fallen']:
                         frame = state['sprite_frame']
@@ -714,6 +725,13 @@ class CatPerformance:
             else:
                 x, y = self._animated_item_position('plate', index, item)
             frame = 0
+            if self.phase == 'waiting':
+                frame = int(
+                    self.waiting_elapsed * self.PLATE_FRAME_ADVANCE_RATE
+                    + index * self.CAT_COLUMNS / self.MAX_SETS
+                ) % self.CAT_COLUMNS
+                self._draw_item('plate', x, y, frame_index=frame)
+                continue
             if self.phase == 'ending' or (
                 self.phase == 'result' and self.success_ending
             ):

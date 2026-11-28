@@ -263,7 +263,10 @@ def handle_events():
                             game_state = CAT_OPENING
 
             elif game_state == CAT_READY:
-                cat_performance.handle_performance_event(event)
+                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                    cat_performance.begin_stage()
+                else:
+                    cat_performance.handle_performance_event(event)
 
         # 단상 드래그 처리
         if game_state == TUTORIAL_PREP:
@@ -973,7 +976,12 @@ def draw_cat_ready():
     )
     cat_performance.draw_stage()
     game_ui.draw_stars(cat_performance.star_rating)
-    if cat_performance.phase == 'playing':
+    if cat_performance.phase == 'waiting':
+        draw_tutorial_control_bubble(
+            prompt='← / ↑ / → 로 막대를 고르고 SPACE를 눌러 접시를 돌려!',
+            hint='ENTER : 공연 시작'
+        )
+    elif cat_performance.phase == 'playing':
         prompt = cat_performance.recent_message or (
             '← / ↑ / → 로 막대를 고르고 SPACE로 접시를 돌려!'
         )
