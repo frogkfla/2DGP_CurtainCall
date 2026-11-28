@@ -51,7 +51,10 @@ class CatPerformance:
     PLATE_SNAP_Y = 46
     MAX_SETS = 3
     PERFORMANCE_DURATION = 30.0
-    PLATE_FRAME_ADVANCE_RATE = 18.0
+    PLATE_FRAME_ADVANCE_RATE = 32.0
+    PLATE_TILT_LEFT_FRAME = 1
+    PLATE_TILT_RIGHT_FRAME = 3
+    PLATE_TILT_CYCLE_RATE = 8.0
     PLATE_DECAY_RATES = (0.058, 0.066, 0.075)
     PLATE_WARNING_SPEED = 0.68
     PLATE_RESCUE_SPEED = 0.28
@@ -595,12 +598,17 @@ class CatPerformance:
                     min(1.0, (self.PLATE_WARNING_SPEED - speed)
                         / self.PLATE_WARNING_SPEED),
                 )
-                wobble = math.sin(
-                    self.performance_elapsed * 17.0 + index * 2.1
-                ) * danger
                 frame = state['sprite_frame']
-                x += wobble * 4.0
-                y += abs(wobble) * 2.0
+                tilt = math.sin(
+                    self.performance_elapsed * self.PLATE_TILT_CYCLE_RATE
+                    + index * 2.1
+                )
+                if danger > 0.12 and abs(tilt) >= 1.0 - danger:
+                    frame = (
+                        self.PLATE_TILT_RIGHT_FRAME
+                        if tilt > 0
+                        else self.PLATE_TILT_LEFT_FRAME
+                    )
                 if state['fallen']:
                     fall_time = state['fall_elapsed']
                     y -= min(180.0, 150.0 * fall_time + 180.0 * fall_time ** 2)
