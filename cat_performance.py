@@ -14,6 +14,7 @@ class CatPerformance:
     CAT_FRAME_INTERVAL = 0.16
     # 첫째 줄 8프레임의 손 움직임에 맞춘 소품 높이 변화.
     HAND_LIFT_BY_FRAME = (0, 3, 7, 4, 0, -3, -6, -2)
+    HEAD_LIFT_BY_FRAME = (0, 1, 2, 1, 0, -1, -2, -1)
 
     # 소품은 고양이 손/머리에 얹혔을 때 고양이보다 작게 보이도록 설정.
     PLATE_WIDTH = 72
@@ -174,6 +175,9 @@ class CatPerformance:
 
     def _animated_item_position(self, kind, index, item):
         slot = self.stick_slots[index]
+        if slot == 'head':
+            lift = self.HEAD_LIFT_BY_FRAME[self.cat_frame]
+            return item['x'], item['y'] + lift
         if slot not in ('left_hand', 'right_hand'):
             return item['x'], item['y']
         lift = self.HAND_LIFT_BY_FRAME[self.cat_frame]
