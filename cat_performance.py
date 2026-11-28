@@ -56,12 +56,12 @@ class CatPerformance:
     PLATE_TILT_RIGHT_FRAME = 3
     PLATE_SIDE_SWAY_RATE = 5.2
     PLATE_MAX_SIDE_SWAY = 22.0
-    PLATE_DECAY_RATES = (0.058, 0.066, 0.075)
+    PLATE_DECAY_RATES = (0.085, 0.095, 0.105)
     PLATE_WARNING_SPEED = 0.68
     PLATE_RESCUE_SPEED = 0.28
-    PLATE_EARLY_BOOST = 0.01
-    PLATE_WARNING_BOOST = 0.14
-    PLATE_RESCUE_BOOST = 0.34
+    PLATE_EARLY_BOOST = 0.18
+    PLATE_WARNING_BOOST = 0.30
+    PLATE_RESCUE_BOOST = 0.42
     PLATE_SPIN_COOLDOWN = 1.05
 
     def __init__(self):
@@ -506,7 +506,7 @@ class CatPerformance:
                 state['fall_elapsed'] += dt
                 continue
             state['cooldown'] = max(0.0, state['cooldown'] - dt)
-            difficulty = 1.0 + 0.70 * (
+            difficulty = 1.0 + 0.90 * (
                 self.performance_elapsed / self.PERFORMANCE_DURATION
             )
             state['speed'] = max(
