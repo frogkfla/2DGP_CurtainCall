@@ -16,9 +16,9 @@ class CatPerformance:
     CAT_FRAME_INTERVAL = 0.16
     # 첫째 줄 스프라이트의 손 위치를 화면 픽셀로 환산한 프레임별 높이 변화.
     LEFT_HAND_LIFT_BY_FRAME = (0, 1, 1, 1, 1, -1, -1, -1)
-    RIGHT_HAND_LIFT_BY_FRAME = (-1, 2, 2, 3, 3, -2, -5, -4)
-    RIGHT_HAND_EXTRA_HEIGHT = 6
-    HAND_STICK_RAISE = 50
+    RIGHT_HAND_LIFT_BY_FRAME = (-4, 0, 4, 8, 8, 0, -8, -12)
+    RIGHT_HAND_EXTRA_HEIGHT = 2
+    HAND_STICK_RAISE = 65
     HEAD_LIFT_BY_FRAME = (0, 1, 2, 1, 0, -1, -2, -1)
 
     # 소품은 고양이 손/머리에 얹혔을 때 고양이보다 작게 보이도록 설정.
