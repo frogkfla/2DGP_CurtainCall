@@ -1,4 +1,5 @@
 from pico2d import *
+import math
 import os
 
 
@@ -49,10 +50,21 @@ class CatPerformance:
     PLATE_SNAP_X = 48
     PLATE_SNAP_Y = 46
     MAX_SETS = 3
+    PERFORMANCE_DURATION = 30.0
+    PLATE_FRAME_ADVANCE_RATE = 12.0
+    PLATE_DECAY_RATES = (0.032, 0.036, 0.040)
+    PLATE_WARNING_SPEED = 0.62
+    PLATE_RESCUE_SPEED = 0.40
+    PLATE_EARLY_BOOST = 0.10
+    PLATE_RESCUE_BOOST = 0.40
+    PLATE_SPIN_COOLDOWN = 0.72
 
     def __init__(self):
         asset_dir = os.path.join(
             os.path.dirname(os.path.abspath(__file__)), 'assets'
+        )
+        font_dir = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), 'assets', 'fonts'
         )
         self.cat_image = load_image(
             os.path.join(asset_dir, 'characters', 'cat.png')
@@ -62,6 +74,10 @@ class CatPerformance:
         )
         self.stick_image = load_image(
             os.path.join(asset_dir, 'props', 'stick.png')
+        )
+        self.selection_font = load_font(
+            os.path.join(font_dir, 'Hakgyoansim Dunggeunmiso TTF R.ttf'),
+            15
         )
 
         self.cat_frame_width = self.cat_image.w / self.CAT_COLUMNS
@@ -80,6 +96,7 @@ class CatPerformance:
             self.PLATE_PALETTE_WIDTH
             * self.plate_source_height / self.plate_frame_width
         )
+        self.stick_frame_width = self.stick_image.w / self.CAT_COLUMNS
         self.stick_source_height = self.STICK_SOURCE_BOTTOM - self.STICK_SOURCE_TOP
         self.stick_source_y = self.stick_image.h - self.STICK_SOURCE_BOTTOM
         self.stick_width = (
@@ -108,10 +125,22 @@ class CatPerformance:
         self.candidate_y = 0.0
         self.cat_frame = 0
         self.cat_frame_timer = 0.0
+        self.active_plate_indices = []
+        self.plate_states = {}
+        self.selected_index = None
+        self.performance_elapsed = 0.0
+        self.survived_count = 0
+        self.star_rating = 0
+        self.rewarded = False
+        self.recent_message = ''
+        self.recent_message_time = 0.0
 
     @property
     def ready_to_open(self):
-        return all(item is not None for item in self.items['stick'])
+        return any(
+            stick is not None and plate is not None
+            for stick, plate in zip(self.items['stick'], self.items['plate'])
+        )
 
     def _dimensions(self, kind, palette=False):
         if kind == 'plate':
@@ -142,16 +171,22 @@ class CatPerformance:
             self.CAT_FOOT_Y + self.cat_height / 2, self.CAT_WIDTH, self.cat_height
         )
 
-    def _draw_item(self, kind, x, y, palette=False):
+    def _draw_item(self, kind, x, y, palette=False, frame_index=0):
         width, height = self._dimensions(kind, palette)
         if kind == 'plate':
+            frame = int(frame_index) % self.CAT_COLUMNS
+            source_x0 = round(frame * self.plate_frame_width)
+            source_x1 = round((frame + 1) * self.plate_frame_width)
             self.plate_image.clip_draw(
-                0, self.plate_source_y, round(self.plate_frame_width),
+                source_x0, self.plate_source_y, source_x1 - source_x0,
                 self.plate_source_height, x, y, width, height
             )
         else:
+            frame = int(frame_index) % self.CAT_COLUMNS
             self.stick_image.clip_draw(
-                self.STICK_SOURCE_LEFT_IN_FRAME, self.stick_source_y,
+                round(frame * self.stick_frame_width)
+                + self.STICK_SOURCE_LEFT_IN_FRAME,
+                self.stick_source_y,
                 self.STICK_SOURCE_WIDTH, self.stick_source_height,
                 x, y, width, height
             )
@@ -366,11 +401,142 @@ class CatPerformance:
 
     def begin_stage(self):
         if self.phase == 'opening':
-            self.phase = 'ready'
+            self._start_performance()
 
-    def update_stage(self, dt):
-        if self.phase in ('opening', 'ready'):
+    def _start_performance(self):
+        self.phase = 'playing'
+        self.performance_elapsed = 0.0
+        self.recent_message = ''
+        self.recent_message_time = 0.0
+        self.survived_count = 0
+        self.star_rating = 0
+        self.rewarded = False
+        self.active_plate_indices = [
+            i for i, (stick, plate) in enumerate(
+                zip(self.stage_items['stick'], self.stage_items['plate'])
+            )
+            if stick is not None and plate is not None
+        ]
+        self.active_plate_indices.sort(
+            key=lambda i: self.stage_items['stick'][i]['x']
+        )
+        self.plate_states = {}
+        for order, index in enumerate(self.active_plate_indices):
+            self.plate_states[index] = {
+                'speed': 1.0,
+                'frame_progress': order * 0.25,
+                'sprite_frame': order % self.CAT_COLUMNS,
+                'decay': self.PLATE_DECAY_RATES[order],
+                'cooldown': 0.0,
+                'fallen': False,
+                'fall_elapsed': 0.0,
+            }
+        self.selected_index = (
+            self.active_plate_indices[0]
+            if self.active_plate_indices else None
+        )
+
+    def handle_performance_event(self, event):
+        if self.phase != 'playing' or event.type != SDL_KEYDOWN:
+            return
+        if not self.active_plate_indices:
+            return
+
+        available = [
+            index for index in self.active_plate_indices
+            if not self.plate_states[index]['fallen']
+        ]
+        if not available:
+            return
+
+        selection = {
+            SDLK_LEFT: 0,
+            SDLK_UP: 1,
+            SDLK_RIGHT: 2,
+        }
+        if event.key in selection:
+            order = min(selection[event.key], len(available) - 1)
+            self.selected_index = available[order]
+            return
+        if event.key != SDLK_SPACE or self.selected_index is None:
+            return
+
+        state = self.plate_states[self.selected_index]
+        if state['fallen'] or state['cooldown'] > 0.0:
+            return
+        if state['speed'] <= self.PLATE_RESCUE_SPEED:
+            state['speed'] = min(1.0, state['speed'] + self.PLATE_RESCUE_BOOST)
+            self.recent_message = '좋아! 접시를 다시 살렸어!'
+        else:
+            state['speed'] = min(1.0, state['speed'] + self.PLATE_EARLY_BOOST)
+            self.recent_message = '회전을 더했어!'
+        state['cooldown'] = self.PLATE_SPIN_COOLDOWN
+        self.recent_message_time = 1.0
+
+    def update_stage(self, dt, game_ui=None):
+        if self.phase in ('opening', 'playing'):
             self._update_cat_animation(dt)
+        if self.phase == 'playing':
+            self._update_performance(dt, game_ui)
+        elif self.phase == 'result':
+            for state in self.plate_states.values():
+                if state['fallen']:
+                    state['fall_elapsed'] = min(1.1, state['fall_elapsed'] + dt)
+
+    def _update_performance(self, dt, game_ui):
+        self.performance_elapsed += dt
+        self.recent_message_time = max(0.0, self.recent_message_time - dt)
+        if self.recent_message_time == 0.0:
+            self.recent_message = ''
+
+        for index in self.active_plate_indices:
+            state = self.plate_states[index]
+            if state['fallen']:
+                state['fall_elapsed'] += dt
+                continue
+            state['cooldown'] = max(0.0, state['cooldown'] - dt)
+            difficulty = 1.0 + 0.35 * (
+                self.performance_elapsed / self.PERFORMANCE_DURATION
+            )
+            state['speed'] = max(
+                0.0,
+                state['speed'] - state['decay'] * difficulty * dt,
+            )
+            state['frame_progress'] += (
+                self.PLATE_FRAME_ADVANCE_RATE * state['speed'] * dt
+            )
+            state['sprite_frame'] = (
+                int(state['frame_progress'])
+                % self.CAT_COLUMNS
+            )
+            if state['speed'] <= 0.0:
+                state['fallen'] = True
+                state['fall_elapsed'] = 0.0
+
+        alive_count = sum(
+            not self.plate_states[index]['fallen']
+            for index in self.active_plate_indices
+        )
+        if self.selected_index is not None and self.plate_states[
+            self.selected_index
+        ]['fallen'] and alive_count:
+            self.selected_index = next(
+                index for index in self.active_plate_indices
+                if not self.plate_states[index]['fallen']
+            )
+        if self.performance_elapsed >= self.PERFORMANCE_DURATION or alive_count == 0:
+            self._finish_performance(game_ui)
+
+    def _finish_performance(self, game_ui):
+        self.phase = 'result'
+        self.survived_count = sum(
+            not self.plate_states[index]['fallen']
+            for index in self.active_plate_indices
+        )
+        self.star_rating = self.survived_count
+        if self.survived_count and game_ui is not None and not self.rewarded:
+            game_ui.reward_success()
+            self.rewarded = True
 
     def _update_cat_animation(self, dt):
         self.cat_frame_timer += dt
@@ -400,8 +566,48 @@ class CatPerformance:
         self._draw_cat(self.SCREEN_WIDTH - self.CAT_BACKSTAGE_X)
         if self.stage_items is None:
             return
-        for kind in ('stick', 'plate'):
-            for index, item in enumerate(self.stage_items[kind]):
-                if item is not None:
-                    x, y = self._animated_item_position(kind, index, item)
-                    self._draw_item(kind, x, y)
+        for index, item in enumerate(self.stage_items['stick']):
+            if item is not None:
+                x, y = self._animated_item_position('stick', index, item)
+                frame = 0
+                if self.phase in ('playing', 'result'):
+                    state = self.plate_states.get(index)
+                    if state is not None and not state['fallen']:
+                        frame = state['sprite_frame']
+                self._draw_item('stick', x, y, frame_index=frame)
+
+        for index, item in enumerate(self.stage_items['plate']):
+            if item is None:
+                continue
+            x, y = self._animated_item_position('plate', index, item)
+            frame = 0
+            if self.phase in ('playing', 'result') and index in self.plate_states:
+                state = self.plate_states[index]
+                speed = state['speed']
+                danger = max(
+                    0.0,
+                    min(1.0, (self.PLATE_WARNING_SPEED - speed)
+                        / self.PLATE_WARNING_SPEED),
+                )
+                wobble = math.sin(
+                    self.performance_elapsed * 17.0 + index * 2.1
+                ) * danger
+                frame = state['sprite_frame']
+                x += wobble * 4.0
+                y += abs(wobble) * 2.0
+                if state['fallen']:
+                    fall_time = state['fall_elapsed']
+                    y -= min(180.0, 150.0 * fall_time + 180.0 * fall_time ** 2)
+                    x += fall_time * 35.0
+                    frame = min(
+                        self.CAT_COLUMNS - 1,
+                        frame,
+                    )
+                    if fall_time > 1.0:
+                        continue
+
+            self._draw_item('plate', x, y, frame_index=frame)
+            if self.phase == 'playing' and index == self.selected_index:
+                self.selection_font.draw(
+                    x, y + self.plate_height * 0.7, '선택', (104, 58, 39)
+                )

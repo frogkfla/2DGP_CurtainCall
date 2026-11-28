@@ -262,6 +262,9 @@ def handle_events():
                             opening_time = 0.0
                             game_state = CAT_OPENING
 
+            elif game_state == CAT_READY:
+                cat_performance.handle_performance_event(event)
+
         # 단상 드래그 처리
         if game_state == TUTORIAL_PREP:
             tutorial_prep.handle_event(event)
@@ -456,7 +459,7 @@ def update(dt):
             game_state = CAT_READY
 
     elif game_state == CAT_READY:
-        cat_performance.update_stage(dt)
+        cat_performance.update_stage(dt, game_ui)
 
 
 # --------------------------------------------------
@@ -969,6 +972,27 @@ def draw_cat_ready():
         subtitle='실전'
     )
     cat_performance.draw_stage()
+    game_ui.draw_stars(cat_performance.star_rating)
+    if cat_performance.phase == 'playing':
+        prompt = cat_performance.recent_message or (
+            '← / ↑ / → 로 막대를 고르고 SPACE로 접시를 돌려!'
+        )
+        remaining = max(
+            0,
+            math.ceil(
+                cat_performance.PERFORMANCE_DURATION
+                - cat_performance.performance_elapsed
+            ),
+        )
+        draw_tutorial_control_bubble(
+            prompt=prompt,
+            hint=f'남은 시간 {remaining}초'
+        )
+    elif cat_performance.phase == 'result':
+        draw_tutorial_control_bubble(
+            prompt=f'공연 종료! 접시 {cat_performance.survived_count}개를 지켰어!',
+            hint='3 : 다시 준비'
+        )
 
 
 # --------------------------------------------------
