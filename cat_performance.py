@@ -54,7 +54,8 @@ class CatPerformance:
     PLATE_FRAME_ADVANCE_RATE = 32.0
     PLATE_TILT_LEFT_FRAME = 1
     PLATE_TILT_RIGHT_FRAME = 3
-    PLATE_TILT_CYCLE_RATE = 8.0
+    PLATE_SIDE_SWAY_RATE = 5.2
+    PLATE_MAX_SIDE_SWAY = 22.0
     PLATE_DECAY_RATES = (0.058, 0.066, 0.075)
     PLATE_WARNING_SPEED = 0.68
     PLATE_RESCUE_SPEED = 0.28
@@ -436,6 +437,7 @@ class CatPerformance:
                 'cooldown': 0.0,
                 'fallen': False,
                 'fall_elapsed': 0.0,
+                'fall_direction': 0,
             }
         self.selected_index = (
             self.active_plate_indices[0]
@@ -521,6 +523,11 @@ class CatPerformance:
             if state['speed'] <= 0.0:
                 state['fallen'] = True
                 state['fall_elapsed'] = 0.0
+                sway = math.sin(
+                    self.performance_elapsed * self.PLATE_SIDE_SWAY_RATE
+                    + index * 2.1
+                )
+                state['fall_direction'] = 1 if sway >= 0.0 else -1
 
         alive_count = sum(
             not self.plate_states[index]['fallen']
@@ -599,20 +606,24 @@ class CatPerformance:
                         / self.PLATE_WARNING_SPEED),
                 )
                 frame = state['sprite_frame']
-                tilt = math.sin(
-                    self.performance_elapsed * self.PLATE_TILT_CYCLE_RATE
+                sway = math.sin(
+                    self.performance_elapsed * self.PLATE_SIDE_SWAY_RATE
                     + index * 2.1
                 )
-                if danger > 0.12 and abs(tilt) >= 1.0 - danger:
+                x += sway * danger * self.PLATE_MAX_SIDE_SWAY
+                y -= abs(sway) * danger * 3.0
+                if danger > 0.12 and abs(sway) >= 1.0 - danger:
                     frame = (
                         self.PLATE_TILT_RIGHT_FRAME
-                        if tilt > 0
+                        if sway > 0
                         else self.PLATE_TILT_LEFT_FRAME
                     )
                 if state['fallen']:
                     fall_time = state['fall_elapsed']
                     y -= min(180.0, 150.0 * fall_time + 180.0 * fall_time ** 2)
-                    x += fall_time * 35.0
+                    x += state['fall_direction'] * (
+                        25.0 * fall_time + 90.0 * fall_time ** 2
+                    )
                     if fall_time > 1.0:
                         continue
 
