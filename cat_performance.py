@@ -51,13 +51,14 @@ class CatPerformance:
     PLATE_SNAP_Y = 46
     MAX_SETS = 3
     PERFORMANCE_DURATION = 30.0
-    PLATE_FRAME_ADVANCE_RATE = 12.0
-    PLATE_DECAY_RATES = (0.032, 0.036, 0.040)
-    PLATE_WARNING_SPEED = 0.62
-    PLATE_RESCUE_SPEED = 0.40
-    PLATE_EARLY_BOOST = 0.10
-    PLATE_RESCUE_BOOST = 0.40
-    PLATE_SPIN_COOLDOWN = 0.72
+    PLATE_FRAME_ADVANCE_RATE = 18.0
+    PLATE_DECAY_RATES = (0.058, 0.066, 0.075)
+    PLATE_WARNING_SPEED = 0.68
+    PLATE_RESCUE_SPEED = 0.28
+    PLATE_EARLY_BOOST = 0.01
+    PLATE_WARNING_BOOST = 0.14
+    PLATE_RESCUE_BOOST = 0.34
+    PLATE_SPIN_COOLDOWN = 1.05
 
     def __init__(self):
         asset_dir = os.path.join(
@@ -469,9 +470,12 @@ class CatPerformance:
         if state['speed'] <= self.PLATE_RESCUE_SPEED:
             state['speed'] = min(1.0, state['speed'] + self.PLATE_RESCUE_BOOST)
             self.recent_message = '좋아! 접시를 다시 살렸어!'
+        elif state['speed'] <= self.PLATE_WARNING_SPEED:
+            state['speed'] = min(1.0, state['speed'] + self.PLATE_WARNING_BOOST)
+            self.recent_message = '아슬아슬했어! 회전을 보탰어!'
         else:
             state['speed'] = min(1.0, state['speed'] + self.PLATE_EARLY_BOOST)
-            self.recent_message = '회전을 더했어!'
+            self.recent_message = '아직 괜찮아. 기울 때 돌려줘!'
         state['cooldown'] = self.PLATE_SPIN_COOLDOWN
         self.recent_message_time = 1.0
 
@@ -497,7 +501,7 @@ class CatPerformance:
                 state['fall_elapsed'] += dt
                 continue
             state['cooldown'] = max(0.0, state['cooldown'] - dt)
-            difficulty = 1.0 + 0.35 * (
+            difficulty = 1.0 + 0.70 * (
                 self.performance_elapsed / self.PERFORMANCE_DURATION
             )
             state['speed'] = max(
@@ -601,10 +605,6 @@ class CatPerformance:
                     fall_time = state['fall_elapsed']
                     y -= min(180.0, 150.0 * fall_time + 180.0 * fall_time ** 2)
                     x += fall_time * 35.0
-                    frame = min(
-                        self.CAT_COLUMNS - 1,
-                        frame,
-                    )
                     if fall_time > 1.0:
                         continue
 
