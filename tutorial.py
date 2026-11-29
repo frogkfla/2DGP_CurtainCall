@@ -53,28 +53,7 @@ class Tutorial:
         elif self.step == 1:
             game_ui.draw_title(TUTORIAL_PERFORMANCE_NAME)
 
-        elif 2 <= self.step <= 4:
-            demo_boredom = max(35.0, 100.0 - self.demo_time * 8.0)
-            game_ui.draw(
-                TUTORIAL_PERFORMANCE_NAME,
-                demo_boredom
-            )
-
-        elif self.step == 5:
-            demo_boredom = min(100.0, 45.0 + self.demo_time * 15.0)
-            game_ui.draw(
-                TUTORIAL_PERFORMANCE_NAME,
-                demo_boredom
-            )
-
-            demo_stars = min(3, int(self.demo_time * 1.5))
-            game_ui.draw_stars(demo_stars)
-
         else:
-            game_ui.draw(
-                TUTORIAL_PERFORMANCE_NAME,
-                70
-            )
-            game_ui.draw_stars(1)
+            game_ui.draw(TUTORIAL_PERFORMANCE_NAME)
 
         self.dialogue.draw()

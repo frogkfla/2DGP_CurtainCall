@@ -39,7 +39,7 @@ class TutorialPrep:
             "그러니까 빠르게 무대를 준비하고 공연을 시작하자!",
             "먼저 단상을 무대 중앙에 배치해 볼래?"
         ]
-        self.preparation_dialogue.finished_hint = '발판을 무대 중앙에 놓아줘'
+        self.preparation_dialogue.finished_hint = 'SPACE : 계속하기'
 
         self.complete_dialogue = Dialogue()
         self.complete_dialogue.lines = [

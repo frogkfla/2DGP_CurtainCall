@@ -602,7 +602,7 @@ def update(dt):
         if opening_time >= OPENING_DURATION:
             opening_time = OPENING_DURATION
             tutorial_end_dialogue.lines = [
-                'SPACE로 단장에게 인사해 봐!'
+                'SPACE를 눌러 인사해 봐!'
             ]
             reset_dialogue(tutorial_end_dialogue)
             game_state = TUTORIAL_PLAY
