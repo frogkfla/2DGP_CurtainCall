@@ -21,6 +21,11 @@ CHAPTER1_PERFORMANCE_NAME = '강아지의 후프 점프'
 CHAPTER2_PERFORMANCE_NAME = '물개의 공 받기'
 CHAPTER3_PERFORMANCE_NAME = '고양이의 접시 돌리기'
 CHAPTER4_PERFORMANCE_NAME = '곰의 스포트라이트'
+BEAR_SPRITE_SIZE = 180
+BEAR_SPOTLIGHT_SIZE = 280
+BEAR_SILHOUETTE_RADIUS_X = 58
+BEAR_SILHOUETTE_RADIUS_Y = 75
+BEAR_SPOTLIGHT_BRIGHT_RADIUS = 74
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
 
@@ -1102,7 +1107,9 @@ def draw_bear_prep():
         subtitle='준비'
     )
     frame = int(bear_preview_elapsed / 0.14) % 8
-    draw_bear_sprite(frame, 2, 350, 280, 230, 230)
+    draw_bear_sprite(
+        frame, 2, 350, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+    )
     mouse.draw()
     bear_prep_dialogue.draw()
 
@@ -1122,7 +1129,9 @@ def draw_bear_sprite(frame, row, x, y, width, height):
 def draw_bear_opening():
     draw_background(play_open_image)
     draw_bear_stage_darkness()
-    draw_bear_sprite(0, 0, 640, 280, 230, 230)
+    draw_bear_sprite(
+        0, 0, 640, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+    )
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
         chapter='4장',
@@ -1147,17 +1156,22 @@ def draw_bear_opening():
 def draw_bear_play():
     draw_background(play_open_image)
     # 자전거 주행 첫 프레임에서 멈춰 두고, 무대와 곰 위에 암전막을 얹는다.
-    draw_bear_sprite(0, 0, 640, 280, 230, 230)
+    draw_bear_sprite(
+        0, 0, 640, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+    )
     draw_bear_stage_darkness()
     # light_3 원형 부분만 써서 포인터를 따라가는 빛으로 표시한다.
     light_source_width = round(bear_light_image.w / 2)
     bear_light_image.clip_draw(
         0, 0, light_source_width, bear_light_image.h,
-        bear_spotlight_x, bear_spotlight_y, 360, 360
+        bear_spotlight_x, bear_spotlight_y,
+        BEAR_SPOTLIGHT_SIZE, BEAR_SPOTLIGHT_SIZE
     )
     if spotlight_overlaps_bear():
         # 암전막과 조명 그림 위에 원본 스프라이트를 다시 그려 색을 살린다.
-        draw_bear_sprite(0, 0, 640, 280, 230, 230)
+        draw_bear_sprite(
+            0, 0, 640, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+        )
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
         chapter='4장',
@@ -1170,9 +1184,9 @@ def draw_bear_play():
 
 def spotlight_overlaps_bear():
     # 투명 여백을 제외한 곰 실루엣을 타원으로 보고, 빛의 밝은 중심부만 겹침에 사용.
-    bear_radius_x = 74
-    bear_radius_y = 96
-    bright_spot_radius = 95
+    bear_radius_x = BEAR_SILHOUETTE_RADIUS_X
+    bear_radius_y = BEAR_SILHOUETTE_RADIUS_Y
+    bright_spot_radius = BEAR_SPOTLIGHT_BRIGHT_RADIUS
     dx = abs(bear_spotlight_x - 640)
     dy = abs(bear_spotlight_y - 280)
     expanded_x = bear_radius_x + bright_spot_radius
