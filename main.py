@@ -33,6 +33,7 @@ BEAR_STAGE_RIGHT = 1120
 BEAR_PERFORMANCE_DURATION = 30.0
 BEAR_JUMP_DISTANCE = 55
 BEAR_UNLIT_PENALTY_INTERVAL = 2.0
+BEAR_REPEAT_UNLIT_PENALTY_INTERVAL = 1.0
 BEAR_UNLIT_PENALTY = 20.0
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
@@ -598,9 +599,21 @@ def update(dt):
             bear_spotlight_unlit_elapsed = 0.0
         else:
             bear_spotlight_unlit_elapsed += dt
-            while bear_spotlight_unlit_elapsed >= BEAR_UNLIT_PENALTY_INTERVAL:
-                bear_spotlight_unlit_elapsed -= BEAR_UNLIT_PENALTY_INTERVAL
+            if bear_spotlight_unlit_elapsed >= BEAR_UNLIT_PENALTY_INTERVAL:
                 game_ui.add_boredom(-BEAR_UNLIT_PENALTY)
+                bear_spotlight_unlit_elapsed -= (
+                    BEAR_UNLIT_PENALTY_INTERVAL
+                )
+                # 첫 2초 차감 이후에는 조명을 다시 비출 때까지
+                # 1초마다 같은 패널티를 반복 적용한다.
+                while (
+                    bear_spotlight_unlit_elapsed
+                    >= BEAR_REPEAT_UNLIT_PENALTY_INTERVAL
+                ):
+                    game_ui.add_boredom(-BEAR_UNLIT_PENALTY)
+                    bear_spotlight_unlit_elapsed -= (
+                        BEAR_REPEAT_UNLIT_PENALTY_INTERVAL
+                    )
 
         bear_play_elapsed += dt
         if bear_play_elapsed >= BEAR_PERFORMANCE_DURATION:
