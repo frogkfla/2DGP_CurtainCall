@@ -18,6 +18,7 @@ SCREEN_HEIGHT = 720
 CHAPTER1_PERFORMANCE_NAME = '강아지의 후프 점프'
 CHAPTER2_PERFORMANCE_NAME = '물개의 공 받기'
 CHAPTER3_PERFORMANCE_NAME = '고양이의 접시 돌리기'
+CHAPTER4_PERFORMANCE_NAME = '곰의 스포트라이트'
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
 
@@ -43,6 +44,7 @@ CAT_PREP = 18
 CAT_OPENING = 19
 CAT_READY = 20
 CAT_CLOSING = 21
+BEAR_PREP = 22
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -79,6 +81,9 @@ tutorial_end_dialogue = None
 dog_prep_dialogue = None
 seal_prep_dialogue = None
 cat_prep_dialogue = None
+bear_prep_dialogue = None
+bear_image = None
+bear_preview_elapsed = 0.0
 greeting_active = False
 greeting_time = 0.0
 greeting_completed = False
@@ -140,6 +145,7 @@ def handle_events():
     global greeting_active, greeting_time, greeting_completed
     global dog_performance, seal_performance, cat_performance
     global dog_prep_dialogue, seal_prep_dialogue, cat_prep_dialogue
+    global bear_prep_dialogue, bear_preview_elapsed
 
     for event in get_events():
 
@@ -168,6 +174,11 @@ def handle_events():
                 cat_performance = CatPerformance()
                 reset_dialogue(cat_prep_dialogue)
                 game_state = CAT_PREP
+                continue
+            elif event.key in (SDLK_4, SDLK_KP_4):
+                reset_dialogue(bear_prep_dialogue)
+                bear_preview_elapsed = 0.0
+                game_state = BEAR_PREP
                 continue
 
             # 무대 뒤 게임 설명
@@ -264,6 +275,10 @@ def handle_events():
                         if cat_performance.handle_preparation_event(event):
                             opening_time = 0.0
                             game_state = CAT_OPENING
+
+            elif game_state == BEAR_PREP:
+                if event.key == SDLK_SPACE:
+                    bear_prep_dialogue.next()
 
             elif game_state == CAT_READY:
                 if (
@@ -370,6 +385,7 @@ def update(dt):
     global game_state, opening_time, intermission_time
     global seal_closing_time
     global cat_closing_time
+    global bear_preview_elapsed
     global greeting_active, greeting_time, greeting_completed
 
     if game_state == READY:
@@ -428,6 +444,11 @@ def update(dt):
         cat_performance.update_preparation(dt)
         mouse.update()
 
+    elif game_state == BEAR_PREP:
+        bear_prep_dialogue.update(dt)
+        bear_preview_elapsed += dt
+        mouse.update()
+
     elif game_state == INTERMISSION:
         intermission_time += dt
         mouse.update()
@@ -478,7 +499,9 @@ def update(dt):
         cat_closing_time += dt
         if cat_closing_time >= SEAL_CLOSING_DURATION:
             cat_closing_time = SEAL_CLOSING_DURATION
-            game_state = CAT_PREP
+            reset_dialogue(bear_prep_dialogue)
+            bear_preview_elapsed = 0.0
+            game_state = BEAR_PREP
 
 
 # --------------------------------------------------
@@ -1044,6 +1067,26 @@ def draw_cat_closing():
     )
 
 
+def draw_bear_prep():
+    draw_background(ready_image)
+    game_ui.draw(
+        CHAPTER4_PERFORMANCE_NAME,
+        chapter='4장',
+        subtitle='준비'
+    )
+    frame = int(bear_preview_elapsed / 0.14) % 8
+    frame_width = round(bear_image.w / 8)
+    frame_height = round(bear_image.h / 3)
+    source_y = bear_image.h - frame_height
+    bear_image.clip_draw(
+        frame * frame_width, source_y,
+        frame_width, frame_height,
+        350, 280, 230, 230
+    )
+    mouse.draw()
+    bear_prep_dialogue.draw()
+
+
 # --------------------------------------------------
 # 전체 화면 그리기
 # --------------------------------------------------
@@ -1114,6 +1157,9 @@ def draw():
     elif game_state == CAT_CLOSING:
         draw_cat_closing()
 
+    elif game_state == BEAR_PREP:
+        draw_bear_prep()
+
     update_canvas()
 
 
@@ -1133,6 +1179,7 @@ def main():
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
+    global bear_prep_dialogue, bear_image
     global is_hover, is_pressed, opening_time
 
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -1244,6 +1291,17 @@ def main():
     cat_prep_dialogue.x = 960
     cat_prep_dialogue.width = 500
     cat_prep_dialogue.finished_hint = 'ENTER'
+
+    bear_image = load_image(asset_path('characters', 'bear.png'))
+    bear_prep_dialogue = Dialogue()
+    bear_prep_dialogue.lines = [
+        '다음은 곰의 자전거 공연이야!',
+        '곰은 자전거를 타고 무대 곳곳을 돌아다닐 거야.',
+        '마우스를 움직여 스포트라이트를 곰에게 계속 비춰줘!',
+        '곰을 오래 비출수록 더 좋은 점수를 받을 수 있어.',
+        '점프와 마지막 인사 동작도 놓치지 말고 지켜봐!'
+    ]
+    bear_prep_dialogue.finished_hint = '안내 완료'
 
     # 초기 상태
     running = True
