@@ -227,7 +227,7 @@ def restart_campaign():
     cat_performance = CatPerformance()
     tutorial_end_dialogue.lines = [
         '멋진 인사였어!',
-        '오! 관객이 별 하나를 줬어!',
+        '오! 관객이 별을 줬어!',
         '튜토리얼 공연은 여기서 끝이야.',
         '다시 무대 뒤로 돌아가자!'
     ]
@@ -624,7 +624,7 @@ def update(dt):
                 game_ui.reward_success()
                 tutorial_end_dialogue.lines = [
                     '멋진 인사야! 별 하나를 받았어!',
-                    '별 하나로 게이지가 15% 충전됐어!',
+                    '별을 받아 지루함 게이지가 늘어났어!',
                     '이제 무대 뒤로 돌아가자!'
                 ]
                 reset_dialogue(tutorial_end_dialogue)
@@ -1809,7 +1809,7 @@ def main():
     tutorial_end_dialogue = Dialogue()
     tutorial_end_dialogue.lines = [
         '멋진 인사였어!',
-        '오! 관객이 별 하나를 줬어!',
+        '오! 관객이 별을 줬어!',
         '튜토리얼 공연은 여기서 끝이야.',
         '다시 무대 뒤로 돌아가자!'
     ]
