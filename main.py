@@ -32,8 +32,8 @@ BEAR_STAGE_LEFT = 160
 BEAR_STAGE_RIGHT = 1120
 BEAR_PERFORMANCE_DURATION = 30.0
 BEAR_JUMP_DISTANCE = 55
-BEAR_UNLIT_PENALTY_INTERVAL = 3.0
-BEAR_UNLIT_PENALTY = 10.0
+BEAR_UNLIT_PENALTY_INTERVAL = 2.0
+BEAR_UNLIT_PENALTY = 20.0
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
 
@@ -511,7 +511,14 @@ def update(dt):
     global greeting_active, greeting_time, greeting_completed
 
     # 게임 시작(1장 소개) 이후에는 공연 준비/진행/전환 중 항상 감소한다.
-    if game_state >= CHAPTER1_INTRO and game_state != GAME_OVER:
+    bear_is_lit_during_play = (
+        game_state == BEAR_PLAY and spotlight_overlaps_bear()
+    )
+    if (
+        game_state >= CHAPTER1_INTRO
+        and game_state != GAME_OVER
+        and not bear_is_lit_during_play
+    ):
         game_ui.drain_continuously(dt)
         if game_ui.is_failed():
             game_state = GAME_OVER
