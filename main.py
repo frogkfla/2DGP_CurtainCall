@@ -168,6 +168,13 @@ def reset_dialogue(dialogue_object):
     dialogue_object.char_timer = 0.0
 
 
+def performance_chapter(performance):
+    if performance in performance_order:
+        return f'{performance_order.index(performance) + 1}장'
+    fallback = {'dog': 1, 'seal': 2, 'cat': 3, 'bear': 4}
+    return f"{fallback[performance]}장"
+
+
 def start_next_performance_prep():
     global game_state, performance_order, performance_order_index
     global bear_preview_elapsed
@@ -877,7 +884,7 @@ def draw_dog_opening():
     draw_background(play_image)
     game_ui.draw(
         CHAPTER1_PERFORMANCE_NAME,
-        chapter='1장',
+        chapter=performance_chapter('dog'),
         subtitle='실전'
     )
     dog_performance.draw_opening()
@@ -1049,7 +1056,7 @@ def draw_chapter1_prep():
     draw_background(ready_image)
     game_ui.draw(
         CHAPTER1_PERFORMANCE_NAME,
-        chapter='1장',
+        chapter=performance_chapter('dog'),
         subtitle='실전'
     )
     dog_performance.draw_preparation()
@@ -1061,7 +1068,7 @@ def draw_dog_play():
     draw_background(play_image)
     game_ui.draw(
         CHAPTER1_PERFORMANCE_NAME,
-        chapter='1장',
+        chapter=performance_chapter('dog'),
         subtitle='실전'
     )
     dog_performance.draw_performance()
@@ -1081,7 +1088,7 @@ def draw_intermission():
     draw_background(play_image)
     game_ui.draw(
         CHAPTER1_PERFORMANCE_NAME,
-        chapter='1장',
+        chapter=performance_chapter('dog'),
         subtitle='실전'
     )
     dog_performance.draw_performance()
@@ -1106,7 +1113,7 @@ def draw_dog_ready():
     draw_background(play_image)
     game_ui.draw(
         CHAPTER1_PERFORMANCE_NAME,
-        chapter='1장',
+        chapter=performance_chapter('dog'),
         subtitle='실전'
     )
     dog_performance.draw_performance()
@@ -1120,7 +1127,7 @@ def draw_seal_prep():
     draw_background(ready_image)
     game_ui.draw(
         CHAPTER2_PERFORMANCE_NAME,
-        chapter='2장',
+        chapter=performance_chapter('seal'),
         subtitle='실전'
     )
     seal_performance.draw_preparation()
@@ -1132,7 +1139,7 @@ def draw_seal_opening():
     draw_background(play_open_image)
     game_ui.draw(
         CHAPTER2_PERFORMANCE_NAME,
-        chapter='2장',
+        chapter=performance_chapter('seal'),
         subtitle='실전'
     )
     seal_performance.draw_opening()
@@ -1157,7 +1164,7 @@ def draw_seal_play():
     draw_background(play_open_image)
     game_ui.draw(
         CHAPTER2_PERFORMANCE_NAME,
-        chapter='2장',
+        chapter=performance_chapter('seal'),
         subtitle='실전'
     )
     seal_performance.draw_performance()
@@ -1216,7 +1223,7 @@ def draw_seal_closing():
     draw_background(play_open_image)
     game_ui.draw(
         CHAPTER2_PERFORMANCE_NAME,
-        chapter='2장',
+        chapter=performance_chapter('seal'),
         subtitle='실전'
     )
     seal_performance.draw_performance()
@@ -1240,7 +1247,7 @@ def draw_cat_prep():
     draw_background(ready_image)
     game_ui.draw(
         CHAPTER3_PERFORMANCE_NAME,
-        chapter='3장',
+        chapter=performance_chapter('cat'),
         subtitle='준비'
     )
     cat_prep_dialogue.draw()
@@ -1252,7 +1259,7 @@ def draw_cat_opening():
     draw_background(play_image)
     game_ui.draw(
         CHAPTER3_PERFORMANCE_NAME,
-        chapter='3장',
+        chapter=performance_chapter('cat'),
         subtitle='실전'
     )
     cat_performance.draw_stage()
@@ -1276,7 +1283,7 @@ def draw_cat_ready():
     draw_background(play_open_image)
     game_ui.draw(
         CHAPTER3_PERFORMANCE_NAME,
-        chapter='3장',
+        chapter=performance_chapter('cat'),
         subtitle='실전'
     )
     cat_performance.draw_stage()
@@ -1312,7 +1319,7 @@ def draw_cat_closing():
     draw_background(play_open_image)
     game_ui.draw(
         CHAPTER3_PERFORMANCE_NAME,
-        chapter='3장',
+        chapter=performance_chapter('cat'),
         subtitle='실전'
     )
     cat_performance.draw_stage()
@@ -1337,7 +1344,7 @@ def draw_bear_prep():
     draw_background(ready_image)
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
-        chapter='4장',
+        chapter=performance_chapter('bear'),
         subtitle='준비'
     )
     frame = int(bear_preview_elapsed / 0.14) % 8
@@ -1447,7 +1454,7 @@ def draw_bear_opening():
     draw_bear_stage_darkness()
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
-        chapter='4장',
+        chapter=performance_chapter('bear'),
         subtitle='실전'
     )
     progress = min(opening_time / OPENING_DURATION, 1.0)
@@ -1497,7 +1504,7 @@ def draw_bear_play():
         )
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
-        chapter='4장',
+        chapter=performance_chapter('bear'),
         subtitle='실전'
     )
     if game_state == BEAR_RESULT:
