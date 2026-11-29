@@ -419,7 +419,9 @@ def handle_events():
                 intermission_time = 0.0
                 game_state = INTERMISSION
             else:
-                dog_performance.handle_performance_event(event)
+                dog_performance.handle_performance_event(event, game_ui)
+                if game_ui.is_failed():
+                    game_state = GAME_OVER
             continue
 
         if game_state == SEAL_PREP and seal_performance is not None:
@@ -649,9 +651,15 @@ def update(dt):
 
     elif game_state == DOG_PLAY:
         dog_performance.update_performance(dt, game_ui)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
 
     elif game_state == DOG_READY:
-        dog_performance.update_waiting(dt)
+        game_ui.drain_during_preparation(dt)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
+        else:
+            dog_performance.update_waiting(dt)
 
     elif game_state == SEAL_OPENING:
         opening_time += dt
@@ -662,6 +670,8 @@ def update(dt):
 
     elif game_state == SEAL_PLAY:
         seal_performance.update(dt, game_ui)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
 
     elif game_state == SEAL_CLOSING:
         seal_closing_time += dt
@@ -678,6 +688,11 @@ def update(dt):
             game_state = CAT_READY
 
     elif game_state == CAT_READY:
+        if cat_performance.phase == 'waiting':
+            game_ui.drain_during_preparation(dt)
+            if game_ui.is_failed():
+                game_state = GAME_OVER
+                return
         cat_performance.update_stage(dt, game_ui)
 
     elif game_state == CAT_CLOSING:

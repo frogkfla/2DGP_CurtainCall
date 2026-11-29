@@ -294,7 +294,7 @@ class DogPerformance:
             self.frame_timer -= self.finish_frame_interval
             self.frame_index = (self.frame_index + 1) % self.frame_columns
 
-    def handle_performance_event(self, event):
+    def handle_performance_event(self, event, game_ui=None):
         if self.phase != 'playing' or event.type != SDL_KEYDOWN:
             return
         if event.key != SDLK_SPACE:
@@ -313,10 +313,10 @@ class DogPerformance:
 
         distance = hoop['x'] - self.dog_x
         if distance > self.EARLY_PRESS_DISTANCE:
-            self._resolve_hoop(hoop, 'early')
+            self._resolve_hoop(hoop, 'early', game_ui)
             return
         if distance < self.LATE_PRESS_DISTANCE:
-            self._resolve_hoop(hoop, 'late')
+            self._resolve_hoop(hoop, 'late', game_ui)
             return
 
         hoop['attempt_x'] = self.dog_x
@@ -324,7 +324,7 @@ class DogPerformance:
         self.jump_start_x = self.dog_x
         self.jump_elapsed = 0.0
 
-    def _resolve_hoop(self, hoop, grade):
+    def _resolve_hoop(self, hoop, grade, game_ui=None):
         if hoop['state'] != 'pending':
             return
 
@@ -332,6 +332,8 @@ class DogPerformance:
         hoop['state'] = 'success' if grade in ('perfect', 'good') else 'failed'
         if hoop['state'] == 'success':
             self.success_count += 1
+        elif game_ui is not None:
+            game_ui.apply_failure_penalty()
 
         messages = {
             'perfect': '완벽한 타이밍!',
@@ -344,10 +346,10 @@ class DogPerformance:
         self.recent_message = messages[grade]
         self.recent_message_time = 1.4
 
-    def _check_crossing(self, hoop):
+    def _check_crossing(self, hoop, game_ui=None):
         attempt_x = hoop['attempt_x']
         if attempt_x is None:
-            self._resolve_hoop(hoop, 'missed')
+            self._resolve_hoop(hoop, 'missed', game_ui)
             return
 
         distance = hoop['x'] - attempt_x
@@ -355,13 +357,16 @@ class DogPerformance:
         if timing_error > self.TIMING_TOLERANCE:
             self._resolve_hoop(
                 hoop,
-                'early' if distance > self.TARGET_JUMP_DISTANCE else 'late'
+                'early' if distance > self.TARGET_JUMP_DISTANCE else 'late',
+                game_ui
             )
             return
 
         progress = (distance / self.RUN_SPEED) / self.JUMP_DURATION
         if not 0 <= progress <= 1:
-            self._resolve_hoop(hoop, 'late' if progress > 1 else 'early')
+            self._resolve_hoop(
+                hoop, 'late' if progress > 1 else 'early', game_ui
+            )
             return
 
         dog_center_y = (
@@ -371,12 +376,13 @@ class DogPerformance:
             + math.sin(progress * math.pi) * self.JUMP_HEIGHT
         )
         if abs(dog_center_y - hoop['y']) > self.HOOP_VERTICAL_TOLERANCE:
-            self._resolve_hoop(hoop, 'height')
+            self._resolve_hoop(hoop, 'height', game_ui)
             return
 
         self._resolve_hoop(
             hoop,
-            'perfect' if timing_error <= 24 else 'good'
+            'perfect' if timing_error <= 24 else 'good',
+            game_ui
         )
 
     def update_performance(self, dt, game_ui):
@@ -415,7 +421,7 @@ class DogPerformance:
                 hoop['state'] == 'pending'
                 and previous_x <= hoop['x'] <= self.dog_x
             ):
-                self._check_crossing(hoop)
+                self._check_crossing(hoop, game_ui)
 
         if self.recent_message_time > 0:
             self.recent_message_time = max(0.0, self.recent_message_time - dt)
@@ -425,7 +431,7 @@ class DogPerformance:
         if self.dog_x >= self.DOG_END_X:
             for hoop in self.hoops:
                 if hoop['state'] == 'pending':
-                    self._resolve_hoop(hoop, 'missed')
+                    self._resolve_hoop(hoop, 'missed', game_ui)
             self.dog_x = self.DOG_END_X
             self.arrived = True
             self.frame_index = 0

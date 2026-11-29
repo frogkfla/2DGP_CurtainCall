@@ -447,6 +447,7 @@ class SealPerformance:
             time += 0.075
 
     def update(self, dt, game_ui):
+        previous_phase = self.phase
         if self.phase == 'flying':
             previous_x, previous_y = self.ball_x, self.ball_y
             self.flight_time += dt
@@ -500,6 +501,9 @@ class SealPerformance:
 
         if self.phase in ('aiming', 'balancing', 'caught'):
             self._update_seal_animation(dt)
+
+        if self.phase == 'miss' and previous_phase != 'miss':
+            game_ui.apply_failure_penalty()
 
     def _update_balance(self, dt, game_ui):
         self.balance_elapsed += dt

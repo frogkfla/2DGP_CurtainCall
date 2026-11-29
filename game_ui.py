@@ -4,8 +4,9 @@ import os
 
 
 class GameUI:
-    PREPARATION_DRAIN_PER_SECOND = 0.5
+    PREPARATION_DRAIN_PER_SECOND = 1.0
     BOREDOM_PER_STAR = 15.0
+    FAILURE_PENALTY = 20.0
 
     def __init__(self):
         base = os.path.dirname(os.path.abspath(__file__))
@@ -73,17 +74,26 @@ class GameUI:
         self.boredom = 100.0
         self.stars = 0
         self.total_stars = 0
+        self.game_over = False
 
     def reset(self):
         self.boredom = 100.0
         self.stars = 0
         self.total_stars = 0
+        self.game_over = False
 
     def begin_performance(self):
         self.stars = 0
 
     def add_boredom(self, amount):
+        if self.game_over and amount > 0:
+            return
         self.boredom = min(100.0, max(0.0, self.boredom + amount))
+        if amount < 0 and self.boredom <= 0.0:
+            self.game_over = True
+
+    def apply_failure_penalty(self):
+        self.add_boredom(-self.FAILURE_PENALTY)
 
     def drain_during_preparation(self, dt):
         self.add_boredom(-self.PREPARATION_DRAIN_PER_SECOND * dt)
@@ -101,7 +111,7 @@ class GameUI:
             self.add_boredom(self.BOREDOM_PER_STAR)
 
     def is_failed(self):
-        return self.boredom <= 0.0
+        return self.game_over
 
     def draw_title(self, name=None, chapter=None, subtitle=None):
         is_tutorial = name is not None and chapter is None
