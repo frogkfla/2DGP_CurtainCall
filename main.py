@@ -63,6 +63,7 @@ BEAR_PLAY = 24
 BEAR_FINISH = 25
 BEAR_RESULT = 26
 BEAR_CLOSING = 27
+GAME_OVER = 28
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -157,6 +158,46 @@ def reset_dialogue(dialogue_object):
     dialogue_object.visible_count = 0
     dialogue_object.finished = False
     dialogue_object.char_timer = 0.0
+
+
+def restart_campaign():
+    global game_state, mouse, dialogue, tutorial, tutorial_prep
+    global dog_performance, seal_performance, cat_performance
+    global is_hover, is_pressed, opening_time, intermission_time
+    global greeting_active, greeting_time, greeting_completed
+
+    game_ui.reset()
+    mouse = Mouse()
+    dialogue = Dialogue()
+    dialogue.finished_hint = 'ENTER : 튜토리얼 시작'
+    tutorial = Tutorial()
+    tutorial_prep = TutorialPrep()
+    dog_performance = DogPerformance()
+    seal_performance = SealPerformance()
+    cat_performance = CatPerformance()
+    tutorial_end_dialogue.lines = [
+        '멋진 인사였어!',
+        '오! 관객이 별 하나를 줬어!',
+        '튜토리얼 공연은 여기서 끝이야.',
+        '다시 무대 뒤로 돌아가자!'
+    ]
+    tutorial_end_dialogue.finished_hint = 'ENTER : 튜토리얼 완료'
+    for dialogue_object in (
+        tutorial_end_dialogue,
+        dog_prep_dialogue,
+        seal_prep_dialogue,
+        cat_prep_dialogue,
+        bear_prep_dialogue,
+    ):
+        reset_dialogue(dialogue_object)
+    is_hover = False
+    is_pressed = False
+    opening_time = 0.0
+    intermission_time = 0.0
+    greeting_active = False
+    greeting_time = 0.0
+    greeting_completed = False
+    game_state = TITLE
 
 
 def is_mouse_on_button(x, y):
@@ -297,6 +338,7 @@ def handle_events():
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if dog_prep_dialogue.finished:
                         if dog_performance.handle_preparation_event(event):
+                            game_ui.begin_performance()
                             opening_time = 0.0
                             game_state = DOG_OPENING
 
@@ -311,6 +353,7 @@ def handle_events():
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if seal_prep_dialogue.finished:
                         if seal_performance.handle_preparation_event(event):
+                            game_ui.begin_performance()
                             opening_time = 0.0
                             game_state = SEAL_OPENING
 
@@ -320,6 +363,7 @@ def handle_events():
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if cat_prep_dialogue.finished:
                         if cat_performance.handle_preparation_event(event):
+                            game_ui.begin_performance()
                             opening_time = 0.0
                             game_state = CAT_OPENING
 
@@ -330,6 +374,7 @@ def handle_events():
                     event.key in (SDLK_RETURN, SDLK_KP_ENTER)
                     and bear_prep_dialogue.finished
                 ):
+                    game_ui.begin_performance()
                     prepare_bear_performance()
                     opening_time = 0.0
                     game_state = BEAR_OPENING
@@ -338,6 +383,10 @@ def handle_events():
                 if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     bear_closing_elapsed = 0.0
                     game_state = BEAR_CLOSING
+
+            elif game_state == GAME_OVER:
+                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                    restart_campaign()
 
             elif game_state == CAT_READY:
                 if (
@@ -494,24 +543,40 @@ def update(dt):
         tutorial_end_dialogue.update(dt)
 
     elif game_state == CHAPTER1_PREP:
-        dog_prep_dialogue.update(dt)
-        dog_performance.update_waiting(dt)
-        mouse.update()
+        game_ui.drain_during_preparation(dt)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
+        else:
+            dog_prep_dialogue.update(dt)
+            dog_performance.update_waiting(dt)
+            mouse.update()
 
     elif game_state == SEAL_PREP:
-        seal_prep_dialogue.update(dt)
-        seal_performance.update_preparation(dt)
-        mouse.update()
+        game_ui.drain_during_preparation(dt)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
+        else:
+            seal_prep_dialogue.update(dt)
+            seal_performance.update_preparation(dt)
+            mouse.update()
 
     elif game_state == CAT_PREP:
-        cat_prep_dialogue.update(dt)
-        cat_performance.update_preparation(dt)
-        mouse.update()
+        game_ui.drain_during_preparation(dt)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
+        else:
+            cat_prep_dialogue.update(dt)
+            cat_performance.update_preparation(dt)
+            mouse.update()
 
     elif game_state == BEAR_PREP:
-        bear_prep_dialogue.update(dt)
-        bear_preview_elapsed += dt
-        mouse.update()
+        game_ui.drain_during_preparation(dt)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
+        else:
+            bear_prep_dialogue.update(dt)
+            bear_preview_elapsed += dt
+            mouse.update()
 
     elif game_state == BEAR_OPENING:
         opening_time += dt
@@ -919,7 +984,6 @@ def draw_dog_play():
     dog_performance.draw_performance()
 
     if dog_performance.phase == 'result':
-        game_ui.draw_stars(dog_performance.star_rating)
         draw_tutorial_control_bubble(
             prompt=f'통과한 후프: {dog_performance.success_count}/{len(dog_performance.hoops)}',
             hint='ENTER : 다음 공연'
@@ -938,7 +1002,6 @@ def draw_intermission():
         subtitle='실전'
     )
     dog_performance.draw_performance()
-    game_ui.draw_stars(dog_performance.star_rating)
 
     progress = min(intermission_time / INTERMISSION_DURATION, 1.0)
     move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(1.0 - progress)
@@ -1386,6 +1449,34 @@ def draw_bear_closing():
     )
 
 
+def draw_game_over():
+    draw_background(ready_image)
+    game_ui.title_image.draw(
+        game_ui.title_x,
+        game_ui.title_y,
+        game_ui.title_width,
+        game_ui.title_height
+    )
+    game_ui.font.draw(
+        game_ui.title_x - 68,
+        game_ui.title_y - 5,
+        'GAME OVER',
+        (104, 58, 39)
+    )
+    game_ui.draw_gauge()
+    game_ui.draw_stars()
+    control_dialogue_font.draw(
+        SCREEN_WIDTH / 2,
+        405,
+        f'누적 별점: {game_ui.total_stars}개',
+        (104, 58, 39)
+    )
+    draw_tutorial_control_bubble(
+        prompt='관객들이 지루해 공연을 떠났어!',
+        hint='ENTER : 처음부터'
+    )
+
+
 def spotlight_overlaps_bear():
     # 투명 여백을 제외한 곰 실루엣을 타원으로 보고, 빛의 밝은 중심부만 겹침에 사용.
     bear_radius_x = BEAR_SILHOUETTE_RADIUS_X
@@ -1498,6 +1589,9 @@ def draw():
 
     elif game_state == BEAR_CLOSING:
         draw_bear_closing()
+
+    elif game_state == GAME_OVER:
+        draw_game_over()
 
     update_canvas()
 

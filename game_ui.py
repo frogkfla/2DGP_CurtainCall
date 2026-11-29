@@ -4,6 +4,9 @@ import os
 
 
 class GameUI:
+    PREPARATION_DRAIN_PER_SECOND = 0.5
+    BOREDOM_PER_STAR = 15.0
+
     def __init__(self):
         base = os.path.dirname(os.path.abspath(__file__))
         ui_dir = os.path.join(base, 'assets', 'ui')
@@ -67,23 +70,38 @@ class GameUI:
         self.star_gap = 33
 
         self.performance_name = '강아지의 링 통과'
-        self.boredom = 0.0
+        self.boredom = 100.0
         self.stars = 0
+        self.total_stars = 0
 
     def reset(self):
-        self.boredom = 0.0
+        self.boredom = 100.0
+        self.stars = 0
+        self.total_stars = 0
+
+    def begin_performance(self):
         self.stars = 0
 
     def add_boredom(self, amount):
         self.boredom = min(100.0, max(0.0, self.boredom + amount))
 
+    def drain_during_preparation(self, dt):
+        self.add_boredom(-self.PREPARATION_DRAIN_PER_SECOND * dt)
+
+    def record_performance_stars(self, count):
+        count = max(0, min(3, int(count)))
+        self.stars = count
+        self.total_stars += count
+        self.add_boredom(count * self.BOREDOM_PER_STAR)
+
     def reward_success(self):
         if self.stars < 3:
             self.stars += 1
-            self.add_boredom(-5)
+            self.total_stars += 1
+            self.add_boredom(self.BOREDOM_PER_STAR)
 
     def is_failed(self):
-        return self.boredom >= 100.0
+        return self.boredom <= 0.0
 
     def draw_title(self, name=None, chapter=None, subtitle=None):
         is_tutorial = name is not None and chapter is None

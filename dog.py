@@ -443,8 +443,8 @@ class DogPerformance:
         else:
             self.star_rating = 3
 
-        if self.success_count > 0 and not self.rewarded:
-            game_ui.reward_success()
+        if not self.rewarded:
+            game_ui.record_performance_stars(self.star_rating)
             self.rewarded = True
 
     def _draw_feedback(self, hoop):
