@@ -137,6 +137,7 @@ class SealPerformance:
         self.seal_frame_timer = 0.0
         self.caught = False
         self.rewarded = False
+        self.star_rating = 0
         self.balance_elapsed = 0.0
         self.balance_angle = 0.0
         self.balance_angular_velocity = 0.0
@@ -504,6 +505,15 @@ class SealPerformance:
 
         if self.phase == 'miss' and previous_phase != 'miss':
             game_ui.apply_failure_penalty()
+            if self.launch_attempts >= self.MAX_LAUNCH_ATTEMPTS:
+                self._record_stars(game_ui, 0)
+
+    def _record_stars(self, game_ui, count):
+        if self.rewarded:
+            return
+        self.star_rating = max(0, min(3, int(count)))
+        game_ui.record_performance_stars(self.star_rating)
+        self.rewarded = True
 
     def _update_balance(self, dt, game_ui):
         self.balance_elapsed += dt
@@ -527,9 +537,11 @@ class SealPerformance:
             self.phase = 'caught'
             self.balance_left = False
             self.balance_right = False
-            if not self.rewarded:
-                game_ui.reward_success()
-                self.rewarded = True
+            if self.launch_attempts == 1:
+                stars = 3 if self.accuracy_grade == 'perfect' else 2
+            else:
+                stars = 1
+            self._record_stars(game_ui, stars)
 
     def _start_falling_ball(self):
         direction = 1 if self.balance_angle >= 0 else -1

@@ -669,7 +669,7 @@ def update(dt):
             game_state = SEAL_PLAY
 
     elif game_state == SEAL_PLAY:
-        if seal_performance.phase == 'aiming':
+        if seal_performance.phase in ('aiming', 'flying', 'balancing'):
             game_ui.drain_during_preparation(dt)
         if game_ui.is_failed():
             game_state = GAME_OVER
