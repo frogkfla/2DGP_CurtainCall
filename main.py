@@ -1,5 +1,7 @@
 
 from pico2d import *
+import pico2d
+import pico2d.pico2d as pico2d_backend
 import os
 import math
 
@@ -45,6 +47,8 @@ CAT_OPENING = 19
 CAT_READY = 20
 CAT_CLOSING = 21
 BEAR_PREP = 22
+BEAR_OPENING = 23
+BEAR_PLAY = 24
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -83,7 +87,10 @@ seal_prep_dialogue = None
 cat_prep_dialogue = None
 bear_prep_dialogue = None
 bear_image = None
+bear_light_image = None
 bear_preview_elapsed = 0.0
+bear_spotlight_x = SCREEN_WIDTH / 2
+bear_spotlight_y = SCREEN_HEIGHT / 2
 greeting_active = False
 greeting_time = 0.0
 greeting_completed = False
@@ -146,8 +153,16 @@ def handle_events():
     global dog_performance, seal_performance, cat_performance
     global dog_prep_dialogue, seal_prep_dialogue, cat_prep_dialogue
     global bear_prep_dialogue, bear_preview_elapsed
+    global bear_spotlight_x, bear_spotlight_y
 
     for event in get_events():
+
+        if (
+            event.type == SDL_MOUSEMOTION
+            and game_state in (BEAR_OPENING, BEAR_PLAY)
+        ):
+            bear_spotlight_x = event.x
+            bear_spotlight_y = SCREEN_HEIGHT - event.y
 
         if event.type == SDL_QUIT:
             running = False
@@ -279,6 +294,12 @@ def handle_events():
             elif game_state == BEAR_PREP:
                 if event.key == SDLK_SPACE:
                     bear_prep_dialogue.next()
+                elif (
+                    event.key in (SDLK_RETURN, SDLK_KP_ENTER)
+                    and bear_prep_dialogue.finished
+                ):
+                    opening_time = 0.0
+                    game_state = BEAR_OPENING
 
             elif game_state == CAT_READY:
                 if (
@@ -448,6 +469,12 @@ def update(dt):
         bear_prep_dialogue.update(dt)
         bear_preview_elapsed += dt
         mouse.update()
+
+    elif game_state == BEAR_OPENING:
+        opening_time += dt
+        if opening_time >= OPENING_DURATION:
+            opening_time = OPENING_DURATION
+            game_state = BEAR_PLAY
 
     elif game_state == INTERMISSION:
         intermission_time += dt
@@ -1075,16 +1102,72 @@ def draw_bear_prep():
         subtitle='준비'
     )
     frame = int(bear_preview_elapsed / 0.14) % 8
-    frame_width = round(bear_image.w / 8)
-    frame_height = round(bear_image.h / 3)
-    source_y = bear_image.h - 3 * frame_height
-    bear_image.clip_draw(
-        frame * frame_width, source_y,
-        frame_width, frame_height,
-        350, 280, 230, 230
-    )
+    draw_bear_sprite(frame, 2, 350, 280, 230, 230)
     mouse.draw()
     bear_prep_dialogue.draw()
+
+
+def draw_bear_sprite(frame, row, x, y, width, height):
+    source_x = round(frame * bear_image.w / 8)
+    source_right = round((frame + 1) * bear_image.w / 8)
+    source_y = round((2 - row) * bear_image.h / 3)
+    source_top = round((3 - row) * bear_image.h / 3)
+    bear_image.clip_draw(
+        source_x, source_y,
+        source_right - source_x, source_top - source_y,
+        x, y, width, height
+    )
+
+
+def draw_bear_opening():
+    draw_background(play_image)
+    game_ui.draw(
+        CHAPTER4_PERFORMANCE_NAME,
+        chapter='4장',
+        subtitle='실전'
+    )
+    draw_bear_sprite(0, 0, 640, 280, 230, 230)
+    progress = min(opening_time / OPENING_DURATION, 1.0)
+    move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(progress)
+    curtain_left.draw(
+        SCREEN_WIDTH / 2 - move_distance,
+        SCREEN_HEIGHT / 2,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+    curtain_right.draw(
+        SCREEN_WIDTH / 2 + move_distance,
+        SCREEN_HEIGHT / 2 + RIGHT_CURTAIN_Y_OFFSET,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+
+
+def draw_bear_play():
+    draw_background(play_open_image)
+    # 자전거 주행 첫 프레임에서 멈춰 두고, 무대와 곰 위에 암전막을 얹는다.
+    draw_bear_sprite(0, 0, 640, 280, 230, 230)
+    pico2d.SDL_SetRenderDrawBlendMode(
+        pico2d_backend.renderer, pico2d.SDL_BLENDMODE_BLEND
+    )
+    draw_rectangle(
+        0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+        r=0, g=0, b=0, a=190, filled=True
+    )
+    # light_3의 부드러운 원형 영역만 사용해 포인터를 따라가는 빛으로 표시한다.
+    light_source_width = round(bear_light_image.w / 2)
+    bear_light_image.clip_draw(
+        0, 0, light_source_width, bear_light_image.h,
+        bear_spotlight_x, bear_spotlight_y, 500, 500
+    )
+    game_ui.draw(
+        CHAPTER4_PERFORMANCE_NAME,
+        chapter='4장',
+        subtitle='실전'
+    )
+    draw_tutorial_control_bubble(
+        prompt='마우스를 움직여 곰에게 스포트라이트를 비춰줘!'
+    )
 
 
 # --------------------------------------------------
@@ -1160,6 +1243,12 @@ def draw():
     elif game_state == BEAR_PREP:
         draw_bear_prep()
 
+    elif game_state == BEAR_OPENING:
+        draw_bear_opening()
+
+    elif game_state == BEAR_PLAY:
+        draw_bear_play()
+
     update_canvas()
 
 
@@ -1179,7 +1268,7 @@ def main():
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
-    global bear_prep_dialogue, bear_image
+    global bear_prep_dialogue, bear_image, bear_light_image
     global is_hover, is_pressed, opening_time
 
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -1293,6 +1382,7 @@ def main():
     cat_prep_dialogue.finished_hint = 'ENTER'
 
     bear_image = load_image(asset_path('characters', 'bear.png'))
+    bear_light_image = load_image(asset_path('props', 'light_3.png'))
     bear_prep_dialogue = Dialogue()
     bear_prep_dialogue.lines = [
         '다음은 곰의 자전거 공연이야!',
@@ -1301,7 +1391,7 @@ def main():
         '곰을 오래 비출수록 더 좋은 점수를 받을 수 있어.',
         '점프와 마지막 인사 동작도 놓치지 말고 지켜봐!'
     ]
-    bear_prep_dialogue.finished_hint = '안내 완료'
+    bear_prep_dialogue.finished_hint = 'ENTER : 커튼 열기'
 
     # 초기 상태
     running = True
