@@ -1128,10 +1128,11 @@ def draw_bear_sprite(frame, row, x, y, width, height):
 
 def draw_bear_opening():
     draw_background(play_open_image)
-    draw_bear_stage_darkness()
     draw_bear_sprite(
         0, 0, 640, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
     )
+    # 커튼이 열리는 동안은 암전 상태로 두고, 스포트라이트는 아직 비추지 않는다.
+    draw_bear_stage_darkness()
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
         chapter='4장',
