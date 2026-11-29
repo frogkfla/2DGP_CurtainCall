@@ -547,6 +547,8 @@ class CatPerformance:
                     + index * 2.1
                 )
                 state['fall_direction'] = 1 if sway >= 0.0 else -1
+                if game_ui is not None:
+                    game_ui.apply_failure_penalty()
 
         alive_count = sum(
             not self.plate_states[index]['fallen']
@@ -568,8 +570,8 @@ class CatPerformance:
             for index in self.active_plate_indices
         )
         self.star_rating = self.survived_count
-        if self.survived_count and game_ui is not None and not self.rewarded:
-            game_ui.reward_success()
+        if game_ui is not None and not self.rewarded:
+            game_ui.record_performance_stars(self.star_rating)
             self.rewarded = True
         if self.survived_count:
             self.phase = 'ending'
