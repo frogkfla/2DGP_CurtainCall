@@ -1120,13 +1120,14 @@ def draw_bear_sprite(frame, row, x, y, width, height):
 
 
 def draw_bear_opening():
-    draw_background(play_image)
+    draw_background(play_open_image)
+    draw_bear_stage_darkness()
+    draw_bear_sprite(0, 0, 640, 280, 230, 230)
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
         chapter='4장',
         subtitle='실전'
     )
-    draw_bear_sprite(0, 0, 640, 280, 230, 230)
     progress = min(opening_time / OPENING_DURATION, 1.0)
     move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(progress)
     curtain_left.draw(
@@ -1147,18 +1148,12 @@ def draw_bear_play():
     draw_background(play_open_image)
     # 자전거 주행 첫 프레임에서 멈춰 두고, 무대와 곰 위에 암전막을 얹는다.
     draw_bear_sprite(0, 0, 640, 280, 230, 230)
-    pico2d.SDL_SetRenderDrawBlendMode(
-        pico2d_backend.renderer, pico2d.SDL_BLENDMODE_BLEND
-    )
-    draw_rectangle(
-        0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
-        r=0, g=0, b=0, a=190, filled=True
-    )
-    # light_3의 부드러운 원형 영역만 사용해 포인터를 따라가는 빛으로 표시한다.
+    draw_bear_stage_darkness()
+    # light_3 원형 부분만 써서 포인터를 따라가는 빛으로 표시한다.
     light_source_width = round(bear_light_image.w / 2)
     bear_light_image.clip_draw(
         0, 0, light_source_width, bear_light_image.h,
-        bear_spotlight_x, bear_spotlight_y, 500, 500
+        bear_spotlight_x, bear_spotlight_y, 360, 360
     )
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
@@ -1167,6 +1162,16 @@ def draw_bear_play():
     )
     draw_tutorial_control_bubble(
         prompt='마우스를 움직여 곰에게 스포트라이트를 비춰줘!'
+    )
+
+
+def draw_bear_stage_darkness():
+    pico2d.SDL_SetRenderDrawBlendMode(
+        pico2d_backend.renderer, pico2d.SDL_BLENDMODE_BLEND
+    )
+    draw_rectangle(
+        0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+        r=0, g=0, b=0, a=185, filled=True
     )
 
 
@@ -1383,6 +1388,7 @@ def main():
 
     bear_image = load_image(asset_path('characters', 'bear.png'))
     bear_light_image = load_image(asset_path('props', 'light_3.png'))
+    bear_light_image.opacify(0.5)
     bear_prep_dialogue = Dialogue()
     bear_prep_dialogue.lines = [
         '다음은 곰의 자전거 공연이야!',
