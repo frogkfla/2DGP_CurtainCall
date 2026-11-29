@@ -75,14 +75,14 @@ class GameUI:
         self.star_gap = 33
 
         self.performance_name = '강아지의 링 통과'
-        self.boredom = 100.0
+        self.boredom = 0.0
         self.stars = 0
         self.total_stars = 0
         self.game_over = False
         self.gauge_shake_elapsed = 0.0
 
     def reset(self):
-        self.boredom = 100.0
+        self.boredom = 0.0
         self.stars = 0
         self.total_stars = 0
         self.game_over = False
@@ -92,19 +92,19 @@ class GameUI:
         self.stars = 0
 
     def add_boredom(self, amount):
-        if self.game_over and amount > 0:
+        if self.game_over and amount < 0:
             return
-        if amount <= -self.GAUGE_SHAKE_THRESHOLD:
+        if amount >= self.GAUGE_SHAKE_THRESHOLD:
             self.gauge_shake_elapsed = self.GAUGE_SHAKE_DURATION
         self.boredom = min(100.0, max(0.0, self.boredom + amount))
-        if amount < 0 and self.boredom <= 0.0:
+        if amount > 0 and self.boredom >= 100.0:
             self.game_over = True
 
     def apply_failure_penalty(self):
-        self.add_boredom(-self.FAILURE_PENALTY)
+        self.add_boredom(self.FAILURE_PENALTY)
 
     def drain_continuously(self, dt):
-        self.add_boredom(-self.PREPARATION_DRAIN_PER_SECOND * dt)
+        self.add_boredom(self.PREPARATION_DRAIN_PER_SECOND * dt)
 
     def update(self, dt):
         self.gauge_shake_elapsed = max(0.0, self.gauge_shake_elapsed - dt)
@@ -126,13 +126,13 @@ class GameUI:
         count = max(0, min(3, int(count)))
         self.stars = count
         self.total_stars += count
-        self.add_boredom(count * self.BOREDOM_PER_STAR)
+        self.add_boredom(-count * self.BOREDOM_PER_STAR)
 
     def reward_success(self):
         if self.stars < 3:
             self.stars += 1
             self.total_stars += 1
-            self.add_boredom(self.BOREDOM_PER_STAR)
+            self.add_boredom(-self.BOREDOM_PER_STAR)
 
     def is_failed(self):
         return self.game_over

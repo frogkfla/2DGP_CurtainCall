@@ -489,7 +489,7 @@ class CatPerformance:
         if state['fallen'] or state['cooldown'] > 0.0:
             return
         if state['speed'] <= self.PLATE_WARNING_SPEED and game_ui is not None:
-            game_ui.add_boredom(self.PLATE_WOBBLE_SPIN_BONUS)
+            game_ui.add_boredom(-self.PLATE_WOBBLE_SPIN_BONUS)
         if state['speed'] <= self.PLATE_RESCUE_SPEED:
             state['speed'] = min(1.0, state['speed'] + self.PLATE_RESCUE_BOOST)
             self.recent_message = '좋아! 접시를 다시 살렸어!'

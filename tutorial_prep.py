@@ -35,7 +35,7 @@ class TutorialPrep:
         # 배치 완료 후 생쥐 단장의 대화
         self.preparation_dialogue = Dialogue()
         self.preparation_dialogue.lines = [
-            "아 참! 공연 준비 중에도 지루함 게이지는 계속 줄어들어!",
+            "아 참! 공연 준비 중에도 지루함 게이지는 계속 차올라!",
             "그러니까 빠르게 무대를 준비하고 공연을 시작하자!",
             "먼저 단상을 무대 중앙에 배치해 볼래?"
         ]

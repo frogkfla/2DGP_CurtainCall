@@ -361,7 +361,7 @@ def handle_events():
                     elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                         if tutorial_end_dialogue.finished:
                             tutorial_end_dialogue.lines = [
-                                '튜토리얼은 끝났어. 본 게임은 게이지가 가득 찬 상태로 시작해.',
+                                '튜토리얼은 끝났어. 본 게임은 지루함 게이지가 비어 있는 상태로 시작해.',
                                 '공연 순서는 매번 달라져. 준비 안내를 잘 들어줘!',
                                 '자, 무대 뒤에서 이번 공연을 준비하자!'
                             ]
@@ -380,8 +380,8 @@ def handle_events():
                     tutorial_end_dialogue.next()
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if tutorial_end_dialogue.finished:
-                        # 본 게임은 튜토리얼 보상과 분리해 게이지 100%로 시작한다.
-                        game_ui.boredom = 100.0
+                        # 본 게임은 튜토리얼 보상과 분리해 게이지 0%로 시작한다.
+                        game_ui.boredom = 0.0
                         game_ui.game_over = False
                         performance_order = ['dog', 'seal', 'cat', 'bear']
                         random.shuffle(performance_order)
@@ -563,7 +563,7 @@ def update(dt):
 
     game_ui.update(dt)
 
-    # 게임 시작(1장 소개) 이후에는 공연 준비/진행/전환 중 항상 감소한다.
+    # 튜토리얼 준비부터 본 게임 종료까지 지루함 게이지가 계속 차오른다.
     bear_is_lit_during_play = (
         game_state == BEAR_PLAY and spotlight_overlaps_bear()
     )
@@ -622,7 +622,7 @@ def update(dt):
                 game_ui.reward_success()
                 tutorial_end_dialogue.lines = [
                     '멋진 인사야! 별 하나를 받았어!',
-                    '별을 받아 지루함 게이지가 늘어났어!',
+                    '별을 받아 지루함 게이지가 줄어들었어!',
                     '이제 무대 뒤로 돌아가자!'
                 ]
                 reset_dialogue(tutorial_end_dialogue)
@@ -668,7 +668,7 @@ def update(dt):
         else:
             bear_spotlight_unlit_elapsed += dt
             if bear_spotlight_unlit_elapsed >= BEAR_UNLIT_PENALTY_INTERVAL:
-                game_ui.add_boredom(-BEAR_UNLIT_PENALTY)
+                game_ui.add_boredom(BEAR_UNLIT_PENALTY)
                 bear_spotlight_unlit_elapsed -= (
                     BEAR_UNLIT_PENALTY_INTERVAL
                 )
@@ -678,7 +678,7 @@ def update(dt):
                     bear_spotlight_unlit_elapsed
                     >= BEAR_REPEAT_UNLIT_PENALTY_INTERVAL
                 ):
-                    game_ui.add_boredom(-BEAR_UNLIT_PENALTY)
+                    game_ui.add_boredom(BEAR_UNLIT_PENALTY)
                     bear_spotlight_unlit_elapsed -= (
                         BEAR_REPEAT_UNLIT_PENALTY_INTERVAL
                     )
