@@ -31,6 +31,7 @@ BEAR_STAGE_BASE_Y = 280
 BEAR_STAGE_LEFT = 160
 BEAR_STAGE_RIGHT = 1120
 BEAR_PERFORMANCE_DURATION = 30.0
+BEAR_JUMP_DISTANCE = 250
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
 
@@ -113,6 +114,7 @@ bear_landing_pause = 0.0
 bear_play_elapsed = 0.0
 bear_animation_elapsed = 0.0
 bear_is_jumping = False
+bear_is_running = False
 greeting_active = False
 greeting_time = 0.0
 greeting_completed = False
@@ -437,7 +439,8 @@ def update(dt):
     global bear_preview_elapsed
     global bear_play_elapsed, bear_animation_elapsed
     global bear_x, bear_y, bear_jump_start_x, bear_jump_target_x
-    global bear_jump_elapsed, bear_landing_pause, bear_is_jumping
+    global bear_jump_elapsed, bear_landing_pause
+    global bear_is_jumping, bear_is_running
     global greeting_active, greeting_time, greeting_completed
 
     if game_state == READY:
@@ -513,30 +516,35 @@ def update(dt):
         if bear_play_elapsed >= BEAR_PERFORMANCE_DURATION:
             bear_play_elapsed = BEAR_PERFORMANCE_DURATION
             bear_is_jumping = False
+            bear_is_running = False
             bear_y = BEAR_STAGE_BASE_Y
             game_state = BEAR_RESULT
         else:
             bear_animation_elapsed += dt
-            if bear_is_jumping:
+            if bear_is_jumping or bear_is_running:
                 bear_jump_elapsed += dt
                 progress = min(1.0, bear_jump_elapsed / bear_jump_duration)
-                eased = progress * progress * (3.0 - 2.0 * progress)
+                eased = (
+                    progress * progress * (3.0 - 2.0 * progress)
+                    if bear_is_jumping else progress
+                )
                 bear_x = bear_jump_start_x + (
                     bear_jump_target_x - bear_jump_start_x
                 ) * eased
-                bear_y = (
-                    BEAR_STAGE_BASE_Y
-                    + math.sin(progress * math.pi) * bear_jump_height
+                bear_y = BEAR_STAGE_BASE_Y + (
+                    math.sin(progress * math.pi) * bear_jump_height
+                    if bear_is_jumping else 0.0
                 )
                 if progress >= 1.0:
                     bear_x = bear_jump_target_x
                     bear_y = BEAR_STAGE_BASE_Y
                     bear_is_jumping = False
+                    bear_is_running = False
                     bear_landing_pause = random.uniform(0.08, 0.28)
             else:
                 bear_landing_pause -= dt
                 if bear_landing_pause <= 0.0:
-                    start_bear_jump()
+                    start_bear_action()
 
     elif game_state == INTERMISSION:
         intermission_time += dt
@@ -1175,7 +1183,7 @@ def prepare_bear_performance():
     global bear_x, bear_y, bear_jump_start_x, bear_jump_target_x
     global bear_jump_elapsed, bear_jump_duration, bear_jump_height
     global bear_landing_pause, bear_play_elapsed, bear_animation_elapsed
-    global bear_is_jumping
+    global bear_is_jumping, bear_is_running
 
     bear_x = random.uniform(BEAR_STAGE_LEFT, BEAR_STAGE_RIGHT)
     bear_y = BEAR_STAGE_BASE_Y
@@ -1188,6 +1196,7 @@ def prepare_bear_performance():
     bear_play_elapsed = 0.0
     bear_animation_elapsed = 0.0
     bear_is_jumping = False
+    bear_is_running = False
 
 
 def start_bear_performance():
@@ -1196,29 +1205,47 @@ def start_bear_performance():
     bear_landing_pause = random.uniform(0.1, 0.3)
 
 
-def start_bear_jump():
+def start_bear_action():
     global bear_jump_start_x, bear_jump_target_x
     global bear_jump_elapsed, bear_jump_duration, bear_jump_height
-    global bear_is_jumping
+    global bear_is_jumping, bear_is_running
 
     bear_jump_start_x = bear_x
-    candidate_x = bear_x
-    for _ in range(16):
-        candidate_x = random.uniform(BEAR_STAGE_LEFT, BEAR_STAGE_RIGHT)
-        if abs(candidate_x - bear_x) >= 180:
-            break
-    else:
-        candidate_x = (
-            BEAR_STAGE_RIGHT
-            if bear_x < (BEAR_STAGE_LEFT + BEAR_STAGE_RIGHT) / 2
-            else BEAR_STAGE_LEFT
-        )
-
-    bear_jump_target_x = candidate_x
     bear_jump_elapsed = 0.0
-    bear_jump_duration = random.uniform(0.65, 1.25)
-    bear_jump_height = random.uniform(85.0, 155.0)
-    bear_is_jumping = True
+    action = random.choice(('run_left', 'run_right', 'jump'))
+
+    if action == 'jump':
+        direction = random.choice((-1, 1))
+        if (
+            bear_x + direction * BEAR_JUMP_DISTANCE < BEAR_STAGE_LEFT
+            or bear_x + direction * BEAR_JUMP_DISTANCE > BEAR_STAGE_RIGHT
+        ):
+            direction *= -1
+        bear_jump_target_x = bear_x + direction * BEAR_JUMP_DISTANCE
+        bear_jump_duration = random.uniform(0.65, 0.95)
+        bear_jump_height = random.uniform(85.0, 145.0)
+        bear_is_jumping = True
+        bear_is_running = False
+        return
+
+    direction = -1 if action == 'run_left' else 1
+    available_distance = (
+        bear_x - BEAR_STAGE_LEFT
+        if direction < 0 else BEAR_STAGE_RIGHT - bear_x
+    )
+    if available_distance < 120:
+        direction *= -1
+        available_distance = (
+            bear_x - BEAR_STAGE_LEFT
+            if direction < 0 else BEAR_STAGE_RIGHT - bear_x
+        )
+    run_distance = min(random.uniform(180.0, 380.0), available_distance)
+    bear_jump_target_x = bear_x + direction * run_distance
+    run_speed = random.uniform(220.0, 340.0)
+    bear_jump_duration = run_distance / run_speed
+    bear_jump_height = 0.0
+    bear_is_jumping = False
+    bear_is_running = True
 
 
 def draw_bear_sprite(frame, row, x, y, width, height, flip=False):
