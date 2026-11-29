@@ -72,6 +72,8 @@ GREETING_DURATION = 0.9
 
 game_state = TITLE
 running = True
+performance_order = []
+performance_order_index = 0
 
 # 이미지
 title_image = None
@@ -166,13 +168,48 @@ def reset_dialogue(dialogue_object):
     dialogue_object.char_timer = 0.0
 
 
+def start_next_performance_prep():
+    global game_state, performance_order, performance_order_index
+    global bear_preview_elapsed
+    global dog_performance, seal_performance, cat_performance
+
+    if performance_order_index >= len(performance_order):
+        # 네 공연을 모두 마치면 새 순회를 자동으로 시작하지 않는다.
+        # 타이틀로 돌아가 새 캠페인을 시작할 때 순서를 다시 섞는다.
+        return
+
+    performance = performance_order[performance_order_index]
+    performance_order_index += 1
+
+    if performance == 'dog':
+        dog_performance = DogPerformance()
+        reset_dialogue(dog_prep_dialogue)
+        game_state = CHAPTER1_PREP
+    elif performance == 'seal':
+        seal_performance = SealPerformance()
+        reset_dialogue(seal_prep_dialogue)
+        game_state = SEAL_PREP
+    elif performance == 'cat':
+        cat_performance = CatPerformance()
+        reset_dialogue(cat_prep_dialogue)
+        game_state = CAT_PREP
+    else:
+        reset_dialogue(bear_prep_dialogue)
+        bear_preview_elapsed = 0.0
+        game_state = BEAR_PREP
+
+
 def restart_campaign():
     global game_state, mouse, dialogue, tutorial, tutorial_prep
     global dog_performance, seal_performance, cat_performance
     global is_hover, is_pressed, opening_time, intermission_time
     global greeting_active, greeting_time, greeting_completed
+    global performance_order, performance_order_index
 
     game_ui.reset()
+    performance_order = ['dog', 'seal', 'cat', 'bear']
+    random.shuffle(performance_order)
+    performance_order_index = 0
     mouse = Mouse()
     dialogue = Dialogue()
     dialogue.finished_hint = 'ENTER : 튜토리얼 시작'
@@ -230,6 +267,7 @@ def handle_events():
     global bear_prep_dialogue, bear_preview_elapsed
     global bear_spotlight_x, bear_spotlight_y
     global bear_closing_elapsed
+    global performance_order, performance_order_index
 
     for event in get_events():
 
@@ -336,7 +374,10 @@ def handle_events():
                     tutorial_end_dialogue.next()
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if tutorial_end_dialogue.finished:
-                        game_state = CHAPTER1_PREP
+                        performance_order = ['dog', 'seal', 'cat', 'bear']
+                        random.shuffle(performance_order)
+                        performance_order_index = 0
+                        start_next_performance_prep()
 
             elif game_state == CHAPTER1_PREP:
                 if event.key == SDLK_SPACE:
@@ -672,14 +713,13 @@ def update(dt):
         bear_closing_elapsed += dt
         if bear_closing_elapsed >= SEAL_CLOSING_DURATION:
             bear_closing_elapsed = SEAL_CLOSING_DURATION
-            reset_dialogue(bear_prep_dialogue)
-            game_state = BEAR_PREP
+            start_next_performance_prep()
 
     elif game_state == INTERMISSION:
         intermission_time += dt
         mouse.update()
         if intermission_time >= INTERMISSION_DURATION:
-            game_state = SEAL_PREP
+            start_next_performance_prep()
 
     elif game_state == DOG_OPENING:
         opening_time += dt
@@ -712,7 +752,7 @@ def update(dt):
         seal_closing_time += dt
         if seal_closing_time >= SEAL_CLOSING_DURATION:
             seal_closing_time = SEAL_CLOSING_DURATION
-            game_state = CAT_PREP
+            start_next_performance_prep()
 
     elif game_state == CAT_OPENING:
         opening_time += dt
@@ -729,9 +769,7 @@ def update(dt):
         cat_closing_time += dt
         if cat_closing_time >= SEAL_CLOSING_DURATION:
             cat_closing_time = SEAL_CLOSING_DURATION
-            reset_dialogue(bear_prep_dialogue)
-            bear_preview_elapsed = 0.0
-            game_state = BEAR_PREP
+            start_next_performance_prep()
 
 
 # --------------------------------------------------
