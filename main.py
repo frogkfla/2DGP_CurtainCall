@@ -4,6 +4,7 @@ import pico2d
 import pico2d.pico2d as pico2d_backend
 import os
 import math
+import random
 
 from mouse import Mouse
 from dialogue import Dialogue
@@ -26,6 +27,10 @@ BEAR_SPOTLIGHT_SIZE = 220
 BEAR_SILHOUETTE_RADIUS_X = 58
 BEAR_SILHOUETTE_RADIUS_Y = 75
 BEAR_SPOTLIGHT_BRIGHT_RADIUS = 58
+BEAR_STAGE_BASE_Y = 280
+BEAR_STAGE_LEFT = 160
+BEAR_STAGE_RIGHT = 1120
+BEAR_PERFORMANCE_DURATION = 30.0
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
 
@@ -54,6 +59,7 @@ CAT_CLOSING = 21
 BEAR_PREP = 22
 BEAR_OPENING = 23
 BEAR_PLAY = 24
+BEAR_RESULT = 25
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -96,6 +102,17 @@ bear_light_image = None
 bear_preview_elapsed = 0.0
 bear_spotlight_x = SCREEN_WIDTH / 2
 bear_spotlight_y = SCREEN_HEIGHT / 2
+bear_x = SCREEN_WIDTH / 2
+bear_y = BEAR_STAGE_BASE_Y
+bear_jump_start_x = bear_x
+bear_jump_target_x = bear_x
+bear_jump_elapsed = 0.0
+bear_jump_duration = 1.0
+bear_jump_height = 110.0
+bear_landing_pause = 0.0
+bear_play_elapsed = 0.0
+bear_animation_elapsed = 0.0
+bear_is_jumping = False
 greeting_active = False
 greeting_time = 0.0
 greeting_completed = False
@@ -164,7 +181,7 @@ def handle_events():
 
         if (
             event.type == SDL_MOUSEMOTION
-            and game_state in (BEAR_OPENING, BEAR_PLAY)
+            and game_state in (BEAR_OPENING, BEAR_PLAY, BEAR_RESULT)
         ):
             bear_spotlight_x = event.x
             bear_spotlight_y = SCREEN_HEIGHT - event.y
@@ -303,8 +320,14 @@ def handle_events():
                     event.key in (SDLK_RETURN, SDLK_KP_ENTER)
                     and bear_prep_dialogue.finished
                 ):
+                    prepare_bear_performance()
                     opening_time = 0.0
                     game_state = BEAR_OPENING
+
+            elif game_state == BEAR_RESULT:
+                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                    reset_dialogue(bear_prep_dialogue)
+                    game_state = BEAR_PREP
 
             elif game_state == CAT_READY:
                 if (
@@ -412,6 +435,9 @@ def update(dt):
     global seal_closing_time
     global cat_closing_time
     global bear_preview_elapsed
+    global bear_play_elapsed, bear_animation_elapsed
+    global bear_x, bear_y, bear_jump_start_x, bear_jump_target_x
+    global bear_jump_elapsed, bear_landing_pause, bear_is_jumping
     global greeting_active, greeting_time, greeting_completed
 
     if game_state == READY:
@@ -479,7 +505,38 @@ def update(dt):
         opening_time += dt
         if opening_time >= OPENING_DURATION:
             opening_time = OPENING_DURATION
+            start_bear_performance()
             game_state = BEAR_PLAY
+
+    elif game_state == BEAR_PLAY:
+        bear_play_elapsed += dt
+        if bear_play_elapsed >= BEAR_PERFORMANCE_DURATION:
+            bear_play_elapsed = BEAR_PERFORMANCE_DURATION
+            bear_is_jumping = False
+            bear_y = BEAR_STAGE_BASE_Y
+            game_state = BEAR_RESULT
+        else:
+            bear_animation_elapsed += dt
+            if bear_is_jumping:
+                bear_jump_elapsed += dt
+                progress = min(1.0, bear_jump_elapsed / bear_jump_duration)
+                eased = progress * progress * (3.0 - 2.0 * progress)
+                bear_x = bear_jump_start_x + (
+                    bear_jump_target_x - bear_jump_start_x
+                ) * eased
+                bear_y = (
+                    BEAR_STAGE_BASE_Y
+                    + math.sin(progress * math.pi) * bear_jump_height
+                )
+                if progress >= 1.0:
+                    bear_x = bear_jump_target_x
+                    bear_y = BEAR_STAGE_BASE_Y
+                    bear_is_jumping = False
+                    bear_landing_pause = random.uniform(0.08, 0.28)
+            else:
+                bear_landing_pause -= dt
+                if bear_landing_pause <= 0.0:
+                    start_bear_jump()
 
     elif game_state == INTERMISSION:
         intermission_time += dt
@@ -1114,22 +1171,73 @@ def draw_bear_prep():
     bear_prep_dialogue.draw()
 
 
-def draw_bear_sprite(frame, row, x, y, width, height):
+def prepare_bear_performance():
+    global bear_x, bear_y, bear_jump_start_x, bear_jump_target_x
+    global bear_jump_elapsed, bear_jump_duration, bear_jump_height
+    global bear_landing_pause, bear_play_elapsed, bear_animation_elapsed
+    global bear_is_jumping
+
+    bear_x = random.uniform(BEAR_STAGE_LEFT, BEAR_STAGE_RIGHT)
+    bear_y = BEAR_STAGE_BASE_Y
+    bear_jump_start_x = bear_x
+    bear_jump_target_x = bear_x
+    bear_jump_elapsed = 0.0
+    bear_jump_duration = 1.0
+    bear_jump_height = 110.0
+    bear_landing_pause = 0.0
+    bear_play_elapsed = 0.0
+    bear_animation_elapsed = 0.0
+    bear_is_jumping = False
+
+
+def start_bear_performance():
+    global bear_play_elapsed, bear_landing_pause
+    bear_play_elapsed = 0.0
+    bear_landing_pause = random.uniform(0.1, 0.3)
+
+
+def start_bear_jump():
+    global bear_jump_start_x, bear_jump_target_x
+    global bear_jump_elapsed, bear_jump_duration, bear_jump_height
+    global bear_is_jumping
+
+    bear_jump_start_x = bear_x
+    candidate_x = bear_x
+    for _ in range(16):
+        candidate_x = random.uniform(BEAR_STAGE_LEFT, BEAR_STAGE_RIGHT)
+        if abs(candidate_x - bear_x) >= 180:
+            break
+    else:
+        candidate_x = (
+            BEAR_STAGE_RIGHT
+            if bear_x < (BEAR_STAGE_LEFT + BEAR_STAGE_RIGHT) / 2
+            else BEAR_STAGE_LEFT
+        )
+
+    bear_jump_target_x = candidate_x
+    bear_jump_elapsed = 0.0
+    bear_jump_duration = random.uniform(0.65, 1.25)
+    bear_jump_height = random.uniform(85.0, 155.0)
+    bear_is_jumping = True
+
+
+def draw_bear_sprite(frame, row, x, y, width, height, flip=False):
     source_x = round(frame * bear_image.w / 8)
     source_right = round((frame + 1) * bear_image.w / 8)
     source_y = round((2 - row) * bear_image.h / 3)
     source_top = round((3 - row) * bear_image.h / 3)
-    bear_image.clip_draw(
+    bear_image.clip_composite_draw(
         source_x, source_y,
         source_right - source_x, source_top - source_y,
-        x, y, width, height
+        0, 'h' if flip else '', x, y, width, height
     )
 
 
 def draw_bear_opening():
     draw_background(play_open_image)
     draw_bear_sprite(
-        0, 0, 640, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+        0, 0, bear_x, bear_y, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE,
+        bear_jump_target_x < bear_jump_start_x
     )
     # 커튼이 열리는 동안은 암전 상태로 두고, 스포트라이트는 아직 비추지 않는다.
     draw_bear_stage_darkness()
@@ -1156,9 +1264,11 @@ def draw_bear_opening():
 
 def draw_bear_play():
     draw_background(play_open_image)
-    # 자전거 주행 첫 프레임에서 멈춰 두고, 무대와 곰 위에 암전막을 얹는다.
+    frame = int(bear_animation_elapsed / 0.10) % 8
+    row = 1 if bear_is_jumping else 0
     draw_bear_sprite(
-        0, 0, 640, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+        frame, row, bear_x, bear_y, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE,
+        bear_jump_target_x < bear_jump_start_x
     )
     draw_bear_stage_darkness()
     # light_3 원형 부분만 써서 포인터를 따라가는 빛으로 표시한다.
@@ -1171,16 +1281,27 @@ def draw_bear_play():
     if spotlight_overlaps_bear():
         # 암전막과 조명 그림 위에 원본 스프라이트를 다시 그려 색을 살린다.
         draw_bear_sprite(
-            0, 0, 640, 280, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+            frame, row, bear_x, bear_y, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE,
+            bear_jump_target_x < bear_jump_start_x
         )
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
         chapter='4장',
         subtitle='실전'
     )
-    draw_tutorial_control_bubble(
-        prompt='마우스를 움직여 곰에게 스포트라이트를 비춰줘!'
-    )
+    if game_state == BEAR_RESULT:
+        draw_tutorial_control_bubble(
+            prompt='공연이 끝났어! 멋진 무대였어!',
+            hint='ENTER : 무대 뒤로'
+        )
+    else:
+        remaining = max(
+            0, math.ceil(BEAR_PERFORMANCE_DURATION - bear_play_elapsed)
+        )
+        draw_tutorial_control_bubble(
+            prompt='마우스를 움직여 곰에게 스포트라이트를 비춰줘!',
+            hint=f'남은 시간 {remaining}초'
+        )
 
 
 def spotlight_overlaps_bear():
@@ -1188,8 +1309,8 @@ def spotlight_overlaps_bear():
     bear_radius_x = BEAR_SILHOUETTE_RADIUS_X
     bear_radius_y = BEAR_SILHOUETTE_RADIUS_Y
     bright_spot_radius = BEAR_SPOTLIGHT_BRIGHT_RADIUS
-    dx = abs(bear_spotlight_x - 640)
-    dy = abs(bear_spotlight_y - 280)
+    dx = abs(bear_spotlight_x - bear_x)
+    dy = abs(bear_spotlight_y - bear_y)
     expanded_x = bear_radius_x + bright_spot_radius
     expanded_y = bear_radius_y + bright_spot_radius
     return (
@@ -1285,6 +1406,9 @@ def draw():
         draw_bear_opening()
 
     elif game_state == BEAR_PLAY:
+        draw_bear_play()
+
+    elif game_state == BEAR_RESULT:
         draw_bear_play()
 
     update_canvas()
