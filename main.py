@@ -1077,7 +1077,7 @@ def draw_bear_prep():
     frame = int(bear_preview_elapsed / 0.14) % 8
     frame_width = round(bear_image.w / 8)
     frame_height = round(bear_image.h / 3)
-    source_y = bear_image.h - frame_height
+    source_y = bear_image.h - 3 * frame_height
     bear_image.clip_draw(
         frame * frame_width, source_y,
         frame_width, frame_height,
