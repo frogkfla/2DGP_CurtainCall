@@ -60,7 +60,9 @@ CAT_CLOSING = 21
 BEAR_PREP = 22
 BEAR_OPENING = 23
 BEAR_PLAY = 24
-BEAR_RESULT = 25
+BEAR_FINISH = 25
+BEAR_RESULT = 26
+BEAR_CLOSING = 27
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -113,6 +115,8 @@ bear_jump_height = 110.0
 bear_landing_pause = 0.0
 bear_play_elapsed = 0.0
 bear_animation_elapsed = 0.0
+bear_finish_elapsed = 0.0
+bear_closing_elapsed = 0.0
 bear_is_jumping = False
 bear_is_running = False
 greeting_active = False
@@ -178,12 +182,16 @@ def handle_events():
     global dog_prep_dialogue, seal_prep_dialogue, cat_prep_dialogue
     global bear_prep_dialogue, bear_preview_elapsed
     global bear_spotlight_x, bear_spotlight_y
+    global bear_closing_elapsed
 
     for event in get_events():
 
         if (
             event.type == SDL_MOUSEMOTION
-            and game_state in (BEAR_OPENING, BEAR_PLAY, BEAR_RESULT)
+            and game_state in (
+                BEAR_OPENING, BEAR_PLAY, BEAR_FINISH,
+                BEAR_RESULT, BEAR_CLOSING
+            )
         ):
             bear_spotlight_x = event.x
             bear_spotlight_y = SCREEN_HEIGHT - event.y
@@ -328,8 +336,8 @@ def handle_events():
 
             elif game_state == BEAR_RESULT:
                 if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
-                    reset_dialogue(bear_prep_dialogue)
-                    game_state = BEAR_PREP
+                    bear_closing_elapsed = 0.0
+                    game_state = BEAR_CLOSING
 
             elif game_state == CAT_READY:
                 if (
@@ -441,6 +449,7 @@ def update(dt):
     global bear_x, bear_y, bear_jump_start_x, bear_jump_target_x
     global bear_jump_elapsed, bear_landing_pause
     global bear_is_jumping, bear_is_running
+    global bear_finish_elapsed, bear_closing_elapsed
     global greeting_active, greeting_time, greeting_completed
 
     if game_state == READY:
@@ -518,7 +527,8 @@ def update(dt):
             bear_is_jumping = False
             bear_is_running = False
             bear_y = BEAR_STAGE_BASE_Y
-            game_state = BEAR_RESULT
+            bear_finish_elapsed = 0.0
+            game_state = BEAR_FINISH
         else:
             bear_animation_elapsed += dt
             if bear_is_jumping or bear_is_running:
@@ -545,6 +555,19 @@ def update(dt):
                 bear_landing_pause -= dt
                 if bear_landing_pause <= 0.0:
                     start_bear_action()
+
+    elif game_state == BEAR_FINISH:
+        bear_finish_elapsed += dt
+        if bear_finish_elapsed >= 8 * 0.14:
+            bear_finish_elapsed = 8 * 0.14
+            game_state = BEAR_RESULT
+
+    elif game_state == BEAR_CLOSING:
+        bear_closing_elapsed += dt
+        if bear_closing_elapsed >= SEAL_CLOSING_DURATION:
+            bear_closing_elapsed = SEAL_CLOSING_DURATION
+            reset_dialogue(bear_prep_dialogue)
+            game_state = BEAR_PREP
 
     elif game_state == INTERMISSION:
         intermission_time += dt
@@ -1183,6 +1206,7 @@ def prepare_bear_performance():
     global bear_x, bear_y, bear_jump_start_x, bear_jump_target_x
     global bear_jump_elapsed, bear_jump_duration, bear_jump_height
     global bear_landing_pause, bear_play_elapsed, bear_animation_elapsed
+    global bear_finish_elapsed, bear_closing_elapsed
     global bear_is_jumping, bear_is_running
 
     bear_x = random.uniform(BEAR_STAGE_LEFT, BEAR_STAGE_RIGHT)
@@ -1195,6 +1219,8 @@ def prepare_bear_performance():
     bear_landing_pause = 0.0
     bear_play_elapsed = 0.0
     bear_animation_elapsed = 0.0
+    bear_finish_elapsed = 0.0
+    bear_closing_elapsed = 0.0
     bear_is_jumping = False
     bear_is_running = False
 
@@ -1291,8 +1317,15 @@ def draw_bear_opening():
 
 def draw_bear_play():
     draw_background(play_open_image)
-    frame = int(bear_animation_elapsed / 0.10) % 8
-    row = 1 if bear_is_jumping else 0
+    if game_state == BEAR_FINISH:
+        frame = min(7, int(bear_finish_elapsed / 0.14))
+        row = 2
+    elif game_state in (BEAR_RESULT, BEAR_CLOSING):
+        frame = 7
+        row = 2
+    else:
+        frame = int(bear_animation_elapsed / 0.10) % 8
+        row = 1 if bear_is_jumping else 0
     draw_bear_sprite(
         frame, row, bear_x, bear_y, BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE,
         bear_jump_target_x < bear_jump_start_x
@@ -1319,9 +1352,13 @@ def draw_bear_play():
     if game_state == BEAR_RESULT:
         draw_tutorial_control_bubble(
             prompt='공연이 끝났어! 멋진 무대였어!',
-            hint='ENTER : 무대 뒤로'
+            hint='ENTER : 커튼 닫기'
         )
-    else:
+    elif game_state == BEAR_FINISH:
+        draw_tutorial_control_bubble(
+            prompt='곰이 마지막 인사를 하고 있어!'
+        )
+    elif game_state == BEAR_PLAY:
         remaining = max(
             0, math.ceil(BEAR_PERFORMANCE_DURATION - bear_play_elapsed)
         )
@@ -1329,6 +1366,24 @@ def draw_bear_play():
             prompt='마우스를 움직여 곰에게 스포트라이트를 비춰줘!',
             hint=f'남은 시간 {remaining}초'
         )
+
+
+def draw_bear_closing():
+    draw_bear_play()
+    progress = min(bear_closing_elapsed / SEAL_CLOSING_DURATION, 1.0)
+    move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(1.0 - progress)
+    curtain_left.draw(
+        SCREEN_WIDTH / 2 - move_distance,
+        SCREEN_HEIGHT / 2,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+    curtain_right.draw(
+        SCREEN_WIDTH / 2 + move_distance,
+        SCREEN_HEIGHT / 2 + RIGHT_CURTAIN_Y_OFFSET,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
 
 
 def spotlight_overlaps_bear():
@@ -1435,8 +1490,14 @@ def draw():
     elif game_state == BEAR_PLAY:
         draw_bear_play()
 
+    elif game_state == BEAR_FINISH:
+        draw_bear_play()
+
     elif game_state == BEAR_RESULT:
         draw_bear_play()
+
+    elif game_state == BEAR_CLOSING:
+        draw_bear_closing()
 
     update_canvas()
 
