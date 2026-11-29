@@ -33,6 +33,14 @@ class TutorialPrep:
         self.completed = False
 
         # 배치 완료 후 생쥐 단장의 대화
+        self.preparation_dialogue = Dialogue()
+        self.preparation_dialogue.lines = [
+            "아 참! 공연 준비 중에도 지루함 게이지는 계속 줄어들어!",
+            "그러니까 빠르게 무대를 준비하고 공연을 시작하자!",
+            "먼저 단상을 무대 중앙에 배치해 볼래?"
+        ]
+        self.preparation_dialogue.finished_hint = '발판을 무대 중앙에 놓아줘'
+
         self.complete_dialogue = Dialogue()
         self.complete_dialogue.lines = [
             "좋아! 단상이 제자리에 놓였군!",
@@ -80,8 +88,10 @@ class TutorialPrep:
                     self.completed = True
 
     def update(self, dt):
-        if self.completed:
+        if self.completed and self.preparation_dialogue.finished:
             self.complete_dialogue.update(dt)
+        else:
+            self.preparation_dialogue.update(dt)
 
     def draw(self):
         self.image.draw(
@@ -100,5 +110,7 @@ class TutorialPrep:
             )
 
     def draw_dialogue(self):
-        if self.completed:
+        if self.completed and self.preparation_dialogue.finished:
             self.complete_dialogue.draw()
+        else:
+            self.preparation_dialogue.draw()

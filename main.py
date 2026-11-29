@@ -336,22 +336,22 @@ def handle_events():
                 if event.key == SDLK_SPACE:
                     tutorial.next()
 
-                elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
-                    if tutorial.finished:
-                        game_state = TUTORIAL_PREP
-
             # 튜토리얼 공연 준비
             elif game_state == TUTORIAL_PREP:
 
-                if tutorial_prep.completed:
-
-                    if event.key == SDLK_SPACE:
+                if event.key == SDLK_SPACE:
+                    if not tutorial_prep.preparation_dialogue.finished:
+                        tutorial_prep.preparation_dialogue.next()
+                    elif tutorial_prep.completed:
                         tutorial_prep.complete_dialogue.next()
-
-                    elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
-                        if tutorial_prep.complete_dialogue.finished:
-                            opening_time = 0.0
-                            game_state = OPENING
+                elif (
+                    tutorial_prep.completed
+                    and tutorial_prep.preparation_dialogue.finished
+                    and event.key in (SDLK_RETURN, SDLK_KP_ENTER)
+                    and tutorial_prep.complete_dialogue.finished
+                ):
+                    opening_time = 0.0
+                    game_state = OPENING
 
             # 튜토리얼 공연 조작
             elif game_state == TUTORIAL_PLAY:
@@ -372,11 +372,8 @@ def handle_events():
                             tutorial_end_dialogue.finished_hint = 'ENTER : 1장 준비 시작'
                             game_state = CHAPTER1_INTRO
                 elif not greeting_active and event.key == SDLK_SPACE:
-                    if tutorial_end_dialogue.finished:
-                        greeting_active = True
-                        greeting_time = 0.0
-                    else:
-                        tutorial_end_dialogue.next()
+                    greeting_active = True
+                    greeting_time = 0.0
 
             elif game_state == CHAPTER1_INTRO:
                 if event.key == SDLK_SPACE:
@@ -591,6 +588,8 @@ def update(dt):
     elif game_state == TUTORIAL:
         mouse.update()
         tutorial.update(dt)
+        if tutorial.finished:
+            game_state = TUTORIAL_PREP
 
     elif game_state == TUTORIAL_PREP:
         mouse.update()
@@ -603,7 +602,6 @@ def update(dt):
         if opening_time >= OPENING_DURATION:
             opening_time = OPENING_DURATION
             tutorial_end_dialogue.lines = [
-                '준비 중에도 게이지가 줄어들어!',
                 'SPACE로 단장에게 인사해 봐!'
             ]
             reset_dialogue(tutorial_end_dialogue)
@@ -977,8 +975,7 @@ def draw_tutorial_play():
     else:
         draw_tutorial_control_bubble(
             tutorial_end_dialogue,
-            hint='SPACE : 인사하기' if tutorial_end_dialogue.finished
-            else 'SPACE : 계속'
+            hint='SPACE : 인사하기'
         )
 
 
