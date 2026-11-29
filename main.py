@@ -373,9 +373,12 @@ def handle_events():
                             tutorial_end_dialogue.char_timer = 0.0
                             tutorial_end_dialogue.finished_hint = 'ENTER : 1장 준비 시작'
                             game_state = CHAPTER1_INTRO
-                elif event.key == SDLK_SPACE and not greeting_active:
-                    greeting_active = True
-                    greeting_time = 0.0
+                elif not greeting_active and event.key == SDLK_SPACE:
+                    if tutorial_end_dialogue.finished:
+                        greeting_active = True
+                        greeting_time = 0.0
+                    else:
+                        tutorial_end_dialogue.next()
 
             elif game_state == CHAPTER1_INTRO:
                 if event.key == SDLK_SPACE:
@@ -601,6 +604,11 @@ def update(dt):
 
         if opening_time >= OPENING_DURATION:
             opening_time = OPENING_DURATION
+            tutorial_end_dialogue.lines = [
+                '오른쪽 위 지루함 게이지가 무대 준비 중에도 줄어들고 있어!',
+                'SPACE를 눌러 단장에게 인사해 봐!'
+            ]
+            reset_dialogue(tutorial_end_dialogue)
             game_state = TUTORIAL_PLAY
 
     elif game_state == PLAY:
@@ -616,6 +624,12 @@ def update(dt):
                 greeting_active = False
                 greeting_completed = True
                 game_ui.reward_success()
+                tutorial_end_dialogue.lines = [
+                    '멋진 인사야! 관객이 별 하나를 줬어!',
+                    '별 하나를 받아 지루함 게이지가 15% 충전됐어!',
+                    '이제 무대 뒤로 돌아가 다음 공연을 준비하자!'
+                ]
+                reset_dialogue(tutorial_end_dialogue)
 
         if greeting_completed:
             tutorial_end_dialogue.update(dt)
@@ -962,8 +976,10 @@ def draw_tutorial_play():
 
     if greeting_completed:
         draw_tutorial_control_bubble(tutorial_end_dialogue)
+    elif tutorial_end_dialogue.finished:
+        draw_tutorial_control_bubble(prompt='SPACE를 눌러 인사해 봐!')
     else:
-        draw_tutorial_control_bubble()
+        draw_tutorial_control_bubble(tutorial_end_dialogue)
 
 
 def wrap_control_prompt(text, max_width=170):
