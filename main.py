@@ -365,7 +365,7 @@ def handle_events():
                                 '별 하나를 받아 지루함 게이지가 15% 충전됐어!',
                                 '별을 모아 게이지가 0이 되지 않게 관리하자.',
                                 '무대가 어떻게 진행되는지 알았으니 잘 할 수 있겠지?',
-                                '좋아, 이제 첫 무대를 장식하러 가보자고!'
+                                '좋아, 이제 무대를 장식하러 가보자고!'
                             ]
                             tutorial_end_dialogue.line_index = 0
                             tutorial_end_dialogue.visible_count = 0
@@ -1801,7 +1801,7 @@ def main():
 
     dog_prep_dialogue = Dialogue()
     dog_prep_dialogue.lines = [
-        '다음 순서인 강아지 공연을 준비해줘!',
+        '이번 공연은 강아지의 후프 점프야!',
         '강아지는 저쪽에서부터 달릴 거야.',
         '강아지가 뛰어넘을 후프를 드래그해 배치해줘.',
         '후프는 최대 5개까지 배치할 수 있어. ',
@@ -1812,7 +1812,7 @@ def main():
 
     seal_prep_dialogue = Dialogue()
     seal_prep_dialogue.lines = [
-        '다음 공연은 물개가 받기 쉽게 공을 던져주는 거야!',
+        '이번 공연은 물개가 받기 쉽게 공을 던져주는 거야!',
         '왼쪽 아래 발사대를 무대 위에 놓고, 공을 발사대 입구에 끌어 장전해.',
         '준비가 끝나면 ENTER를 눌러 커튼을 열자!'
     ]
@@ -1820,7 +1820,7 @@ def main():
 
     cat_prep_dialogue = Dialogue()
     cat_prep_dialogue.lines = [
-        '다음 공연은 고양이의 접시 돌리기야!',
+        '이번 공연은 고양이의 접시 돌리기야!',
         '먼저 막대기를 고양이 위에 드래그해 배치해줘.',
         '막대기를 놓으면 접시를 막대 꼭대기로 끌어 올려줘.',
         '준비가 끝나면 ENTER를 눌러 커튼을 열자!'
@@ -1834,7 +1834,7 @@ def main():
     bear_light_image.opacify(0.5)
     bear_prep_dialogue = Dialogue()
     bear_prep_dialogue.lines = [
-        '다음은 곰의 자전거 공연이야!',
+        '이번 공연은 곰의 자전거 공연이야!',
         '곰은 자전거를 타고 무대 곳곳을 돌아다닐 거야.',
         '마우스를 움직여 스포트라이트를 곰에게 계속 비춰줘!',
         '곰을 오래 비출수록 더 좋은 점수를 받을 수 있어.',
