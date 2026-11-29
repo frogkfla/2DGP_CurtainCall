@@ -361,11 +361,9 @@ def handle_events():
                     elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                         if tutorial_end_dialogue.finished:
                             tutorial_end_dialogue.lines = [
-                                '튜토리얼 공연을 멋지게 마쳤어!',
-                                '별 하나를 받아 지루함 게이지가 15% 충전됐어!',
-                                '별을 모아 게이지가 0이 되지 않게 관리하자.',
-                                '무대가 어떻게 진행되는지 알았으니 잘 할 수 있겠지?',
-                                '좋아, 이제 무대를 장식하러 가보자고!'
+                                '튜토리얼은 끝났어. 본 게임은 게이지가 가득 찬 상태로 시작해.',
+                                '공연 순서는 매번 달라져. 준비 안내를 잘 들어줘!',
+                                '자, 무대 뒤에서 이번 공연을 준비하자!'
                             ]
                             tutorial_end_dialogue.line_index = 0
                             tutorial_end_dialogue.visible_count = 0
@@ -605,8 +603,8 @@ def update(dt):
         if opening_time >= OPENING_DURATION:
             opening_time = OPENING_DURATION
             tutorial_end_dialogue.lines = [
-                '오른쪽 위 지루함 게이지가 무대 준비 중에도 줄어들고 있어!',
-                'SPACE를 눌러 단장에게 인사해 봐!'
+                '준비 중에도 게이지가 줄어들어!',
+                'SPACE로 단장에게 인사해 봐!'
             ]
             reset_dialogue(tutorial_end_dialogue)
             game_state = TUTORIAL_PLAY
@@ -625,13 +623,13 @@ def update(dt):
                 greeting_completed = True
                 game_ui.reward_success()
                 tutorial_end_dialogue.lines = [
-                    '멋진 인사야! 관객이 별 하나를 줬어!',
-                    '별 하나를 받아 지루함 게이지가 15% 충전됐어!',
-                    '이제 무대 뒤로 돌아가 다음 공연을 준비하자!'
+                    '멋진 인사야! 별 하나를 받았어!',
+                    '별 하나로 게이지가 15% 충전됐어!',
+                    '이제 무대 뒤로 돌아가자!'
                 ]
                 reset_dialogue(tutorial_end_dialogue)
 
-        if greeting_completed:
+        if not greeting_active:
             tutorial_end_dialogue.update(dt)
 
     elif game_state == CHAPTER1_INTRO:
@@ -976,10 +974,12 @@ def draw_tutorial_play():
 
     if greeting_completed:
         draw_tutorial_control_bubble(tutorial_end_dialogue)
-    elif tutorial_end_dialogue.finished:
-        draw_tutorial_control_bubble(prompt='SPACE를 눌러 인사해 봐!')
     else:
-        draw_tutorial_control_bubble(tutorial_end_dialogue)
+        draw_tutorial_control_bubble(
+            tutorial_end_dialogue,
+            hint='SPACE : 인사하기' if tutorial_end_dialogue.finished
+            else 'SPACE : 계속'
+        )
 
 
 def wrap_control_prompt(text, max_width=170):
@@ -1057,7 +1057,7 @@ def draw_tutorial_control_bubble(dialogue_to_show=None, prompt=None, hint=None):
                 (104, 58, 39)
             )
 
-    hint = (
+    hint = hint or (
         'ENTER : 완료'
         if dialogue_to_show.finished
         else 'SPACE : 계속'
