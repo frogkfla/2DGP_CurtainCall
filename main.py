@@ -1155,6 +1155,9 @@ def draw_bear_play():
         0, 0, light_source_width, bear_light_image.h,
         bear_spotlight_x, bear_spotlight_y, 360, 360
     )
+    if spotlight_overlaps_bear():
+        # 암전막과 조명 그림 위에 원본 스프라이트를 다시 그려 색을 살린다.
+        draw_bear_sprite(0, 0, 640, 280, 230, 230)
     game_ui.draw(
         CHAPTER4_PERFORMANCE_NAME,
         chapter='4장',
@@ -1163,6 +1166,19 @@ def draw_bear_play():
     draw_tutorial_control_bubble(
         prompt='마우스를 움직여 곰에게 스포트라이트를 비춰줘!'
     )
+
+
+def spotlight_overlaps_bear():
+    bear_left = 640 - 230 / 2
+    bear_right = 640 + 230 / 2
+    bear_bottom = 280 - 230 / 2
+    bear_top = 280 + 230 / 2
+    nearest_x = max(bear_left, min(bear_spotlight_x, bear_right))
+    nearest_y = max(bear_bottom, min(bear_spotlight_y, bear_top))
+    dx = bear_spotlight_x - nearest_x
+    dy = bear_spotlight_y - nearest_y
+    spotlight_radius = 360 / 2
+    return dx * dx + dy * dy <= spotlight_radius * spotlight_radius
 
 
 def draw_bear_stage_darkness():
