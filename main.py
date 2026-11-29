@@ -511,6 +511,8 @@ def update(dt):
     global bear_star_rating
     global greeting_active, greeting_time, greeting_completed
 
+    game_ui.update(dt)
+
     # 게임 시작(1장 소개) 이후에는 공연 준비/진행/전환 중 항상 감소한다.
     bear_is_lit_during_play = (
         game_state == BEAR_PLAY and spotlight_overlaps_bear()
