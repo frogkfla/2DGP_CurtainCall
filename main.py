@@ -362,7 +362,8 @@ def handle_events():
                         if tutorial_end_dialogue.finished:
                             tutorial_end_dialogue.lines = [
                                 '튜토리얼 공연을 멋지게 마쳤어!',
-                                '이제부터는 정식 공연을 준비해야 해.',
+                                '별 하나를 받아 지루함 게이지가 15% 충전됐어!',
+                                '별을 모아 게이지가 0이 되지 않게 관리하자.',
                                 '무대가 어떻게 진행되는지 알았으니 잘 할 수 있겠지?',
                                 '좋아, 이제 첫 무대를 장식하러 가보자고!'
                             ]
@@ -381,6 +382,9 @@ def handle_events():
                     tutorial_end_dialogue.next()
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if tutorial_end_dialogue.finished:
+                        # 본 게임은 튜토리얼 보상과 분리해 게이지 100%로 시작한다.
+                        game_ui.boredom = 100.0
+                        game_ui.game_over = False
                         performance_order = ['dog', 'seal', 'cat', 'bear']
                         random.shuffle(performance_order)
                         performance_order_index = 0
@@ -565,8 +569,12 @@ def update(dt):
     bear_is_lit_during_play = (
         game_state == BEAR_PLAY and spotlight_overlaps_bear()
     )
+    tutorial_drain_states = (TUTORIAL_PREP, OPENING, TUTORIAL_PLAY)
     if (
-        game_state >= CHAPTER1_INTRO
+        (
+            game_state in tutorial_drain_states
+            or game_state >= CHAPTER1_INTRO
+        )
         and game_state != GAME_OVER
         and not bear_is_lit_during_play
     ):
@@ -1048,6 +1056,7 @@ def draw_tutorial_control_bubble(dialogue_to_show=None, prompt=None, hint=None):
 
 def draw_chapter1_intro():
     draw_background(ready_image)
+    game_ui.draw(TUTORIAL_PERFORMANCE_NAME)
     mouse.draw()
     tutorial_end_dialogue.draw()
 
