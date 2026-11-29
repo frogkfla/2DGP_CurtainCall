@@ -1169,16 +1169,18 @@ def draw_bear_play():
 
 
 def spotlight_overlaps_bear():
-    bear_left = 640 - 230 / 2
-    bear_right = 640 + 230 / 2
-    bear_bottom = 280 - 230 / 2
-    bear_top = 280 + 230 / 2
-    nearest_x = max(bear_left, min(bear_spotlight_x, bear_right))
-    nearest_y = max(bear_bottom, min(bear_spotlight_y, bear_top))
-    dx = bear_spotlight_x - nearest_x
-    dy = bear_spotlight_y - nearest_y
-    spotlight_radius = 360 / 2
-    return dx * dx + dy * dy <= spotlight_radius * spotlight_radius
+    # 투명 여백을 제외한 곰 실루엣을 타원으로 보고, 빛의 밝은 중심부만 겹침에 사용.
+    bear_radius_x = 74
+    bear_radius_y = 96
+    bright_spot_radius = 95
+    dx = abs(bear_spotlight_x - 640)
+    dy = abs(bear_spotlight_y - 280)
+    expanded_x = bear_radius_x + bright_spot_radius
+    expanded_y = bear_radius_y + bright_spot_radius
+    return (
+        (dx / expanded_x) ** 2 + (dy / expanded_y) ** 2
+        <= 1.0
+    )
 
 
 def draw_bear_stage_darkness():
