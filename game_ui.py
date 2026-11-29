@@ -95,8 +95,12 @@ class GameUI:
     def apply_failure_penalty(self):
         self.add_boredom(-self.FAILURE_PENALTY)
 
-    def drain_during_preparation(self, dt):
+    def drain_continuously(self, dt):
         self.add_boredom(-self.PREPARATION_DRAIN_PER_SECOND * dt)
+
+    def drain_during_preparation(self, dt):
+        # 기존 상태별 호출부와의 호환성을 유지한다.
+        self.drain_continuously(dt)
 
     def record_performance_stars(self, count):
         count = max(0, min(3, int(count)))

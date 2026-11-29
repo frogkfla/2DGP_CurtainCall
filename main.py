@@ -503,6 +503,13 @@ def update(dt):
     global bear_finish_elapsed, bear_closing_elapsed
     global greeting_active, greeting_time, greeting_completed
 
+    # 게임 시작(1장 소개) 이후에는 공연 준비/진행/전환 중 항상 감소한다.
+    if game_state >= CHAPTER1_INTRO and game_state != GAME_OVER:
+        game_ui.drain_continuously(dt)
+        if game_ui.is_failed():
+            game_state = GAME_OVER
+            return
+
     if game_state == READY:
         mouse.update()
         dialogue.update(dt)
@@ -545,40 +552,24 @@ def update(dt):
         tutorial_end_dialogue.update(dt)
 
     elif game_state == CHAPTER1_PREP:
-        game_ui.drain_during_preparation(dt)
-        if game_ui.is_failed():
-            game_state = GAME_OVER
-        else:
-            dog_prep_dialogue.update(dt)
-            dog_performance.update_waiting(dt)
-            mouse.update()
+        dog_prep_dialogue.update(dt)
+        dog_performance.update_waiting(dt)
+        mouse.update()
 
     elif game_state == SEAL_PREP:
-        game_ui.drain_during_preparation(dt)
-        if game_ui.is_failed():
-            game_state = GAME_OVER
-        else:
-            seal_prep_dialogue.update(dt)
-            seal_performance.update_preparation(dt)
-            mouse.update()
+        seal_prep_dialogue.update(dt)
+        seal_performance.update_preparation(dt)
+        mouse.update()
 
     elif game_state == CAT_PREP:
-        game_ui.drain_during_preparation(dt)
-        if game_ui.is_failed():
-            game_state = GAME_OVER
-        else:
-            cat_prep_dialogue.update(dt)
-            cat_performance.update_preparation(dt)
-            mouse.update()
+        cat_prep_dialogue.update(dt)
+        cat_performance.update_preparation(dt)
+        mouse.update()
 
     elif game_state == BEAR_PREP:
-        game_ui.drain_during_preparation(dt)
-        if game_ui.is_failed():
-            game_state = GAME_OVER
-        else:
-            bear_prep_dialogue.update(dt)
-            bear_preview_elapsed += dt
-            mouse.update()
+        bear_prep_dialogue.update(dt)
+        bear_preview_elapsed += dt
+        mouse.update()
 
     elif game_state == BEAR_OPENING:
         opening_time += dt
@@ -655,11 +646,7 @@ def update(dt):
             game_state = GAME_OVER
 
     elif game_state == DOG_READY:
-        game_ui.drain_during_preparation(dt)
-        if game_ui.is_failed():
-            game_state = GAME_OVER
-        else:
-            dog_performance.update_waiting(dt)
+        dog_performance.update_waiting(dt)
 
     elif game_state == SEAL_OPENING:
         opening_time += dt
@@ -669,12 +656,7 @@ def update(dt):
             game_state = SEAL_PLAY
 
     elif game_state == SEAL_PLAY:
-        if seal_performance.phase in ('aiming', 'flying', 'balancing'):
-            game_ui.drain_during_preparation(dt)
-        if game_ui.is_failed():
-            game_state = GAME_OVER
-        else:
-            seal_performance.update(dt, game_ui)
+        seal_performance.update(dt, game_ui)
         if game_ui.is_failed():
             game_state = GAME_OVER
 
@@ -693,11 +675,6 @@ def update(dt):
             game_state = CAT_READY
 
     elif game_state == CAT_READY:
-        if cat_performance.phase == 'waiting':
-            game_ui.drain_during_preparation(dt)
-            if game_ui.is_failed():
-                game_state = GAME_OVER
-                return
         cat_performance.update_stage(dt, game_ui)
 
     elif game_state == CAT_CLOSING:
