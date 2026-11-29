@@ -63,6 +63,7 @@ class CatPerformance:
     PLATE_WARNING_BOOST = 0.30
     PLATE_RESCUE_BOOST = 0.42
     PLATE_SPIN_COOLDOWN = 1.05
+    PLATE_WOBBLE_SPIN_BONUS = 2.0
     SUCCESS_ENDING_FRAME_INTERVAL = 0.18
     SUCCESS_ENDING_THROW_FRAME = 2
     SUCCESS_ENDING_CATCH_FRAME = 6
@@ -459,7 +460,7 @@ class CatPerformance:
             if self.active_plate_indices else None
         )
 
-    def handle_performance_event(self, event):
+    def handle_performance_event(self, event, game_ui=None):
         if self.phase != 'playing' or event.type != SDL_KEYDOWN:
             return
         if not self.active_plate_indices:
@@ -487,6 +488,8 @@ class CatPerformance:
         state = self.plate_states[self.selected_index]
         if state['fallen'] or state['cooldown'] > 0.0:
             return
+        if state['speed'] <= self.PLATE_WARNING_SPEED and game_ui is not None:
+            game_ui.add_boredom(self.PLATE_WOBBLE_SPIN_BONUS)
         if state['speed'] <= self.PLATE_RESCUE_SPEED:
             state['speed'] = min(1.0, state['speed'] + self.PLATE_RESCUE_BOOST)
             self.recent_message = '좋아! 접시를 다시 살렸어!'

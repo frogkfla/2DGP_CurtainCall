@@ -404,7 +404,7 @@ def handle_events():
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     cat_performance.begin_stage()
                 else:
-                    cat_performance.handle_performance_event(event)
+                    cat_performance.handle_performance_event(event, game_ui)
 
         # 단상 드래그 처리
         if game_state == TUTORIAL_PREP:
