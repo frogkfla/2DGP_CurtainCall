@@ -32,6 +32,8 @@ BEAR_STAGE_LEFT = 160
 BEAR_STAGE_RIGHT = 1120
 BEAR_PERFORMANCE_DURATION = 30.0
 BEAR_JUMP_DISTANCE = 55
+BEAR_UNLIT_PENALTY_INTERVAL = 3.0
+BEAR_UNLIT_PENALTY = 10.0
 CONTROL_HINT_X = 290
 CONTROL_HINT_Y = 96
 
@@ -118,6 +120,9 @@ bear_play_elapsed = 0.0
 bear_animation_elapsed = 0.0
 bear_finish_elapsed = 0.0
 bear_closing_elapsed = 0.0
+bear_spotlight_covered_elapsed = 0.0
+bear_spotlight_unlit_elapsed = 0.0
+bear_star_rating = 0
 bear_is_jumping = False
 bear_is_running = False
 greeting_active = False
@@ -501,6 +506,8 @@ def update(dt):
     global bear_jump_elapsed, bear_landing_pause
     global bear_is_jumping, bear_is_running
     global bear_finish_elapsed, bear_closing_elapsed
+    global bear_spotlight_covered_elapsed, bear_spotlight_unlit_elapsed
+    global bear_star_rating
     global greeting_active, greeting_time, greeting_completed
 
     # 게임 시작(1장 소개) 이후에는 공연 준비/진행/전환 중 항상 감소한다.
@@ -579,9 +586,28 @@ def update(dt):
             game_state = BEAR_PLAY
 
     elif game_state == BEAR_PLAY:
+        if spotlight_overlaps_bear():
+            bear_spotlight_covered_elapsed += dt
+            bear_spotlight_unlit_elapsed = 0.0
+        else:
+            bear_spotlight_unlit_elapsed += dt
+            while bear_spotlight_unlit_elapsed >= BEAR_UNLIT_PENALTY_INTERVAL:
+                bear_spotlight_unlit_elapsed -= BEAR_UNLIT_PENALTY_INTERVAL
+                game_ui.add_boredom(-BEAR_UNLIT_PENALTY)
+
         bear_play_elapsed += dt
         if bear_play_elapsed >= BEAR_PERFORMANCE_DURATION:
             bear_play_elapsed = BEAR_PERFORMANCE_DURATION
+            coverage = (
+                bear_spotlight_covered_elapsed / BEAR_PERFORMANCE_DURATION
+            )
+            bear_star_rating = (
+                3 if coverage >= 0.85 else
+                2 if coverage >= 0.65 else
+                1 if coverage >= 0.35 else
+                0
+            )
+            game_ui.record_performance_stars(bear_star_rating)
             bear_is_jumping = False
             bear_is_running = False
             bear_y = BEAR_STAGE_BASE_Y
@@ -1267,6 +1293,8 @@ def prepare_bear_performance():
     global bear_jump_elapsed, bear_jump_duration, bear_jump_height
     global bear_landing_pause, bear_play_elapsed, bear_animation_elapsed
     global bear_finish_elapsed, bear_closing_elapsed
+    global bear_spotlight_covered_elapsed, bear_spotlight_unlit_elapsed
+    global bear_star_rating
     global bear_is_jumping, bear_is_running
 
     bear_x = random.uniform(BEAR_STAGE_LEFT, BEAR_STAGE_RIGHT)
@@ -1281,6 +1309,9 @@ def prepare_bear_performance():
     bear_animation_elapsed = 0.0
     bear_finish_elapsed = 0.0
     bear_closing_elapsed = 0.0
+    bear_spotlight_covered_elapsed = 0.0
+    bear_spotlight_unlit_elapsed = 0.0
+    bear_star_rating = 0
     bear_is_jumping = False
     bear_is_running = False
 
@@ -1411,7 +1442,7 @@ def draw_bear_play():
     )
     if game_state == BEAR_RESULT:
         draw_tutorial_control_bubble(
-            prompt='공연이 끝났어! 멋진 무대였어!',
+            prompt=f'공연 종료! 별 {bear_star_rating}개를 받았어!',
             hint='ENTER : 커튼 닫기'
         )
     elif game_state == BEAR_FINISH:
