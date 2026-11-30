@@ -1913,13 +1913,6 @@ def draw_curtain_call():
         SCREEN_HEIGHT
     )
 
-    game_ui.title_image.draw(640, 680, 440, 130)
-    game_ui.font.draw(640, 693, '커튼콜', (104, 58, 39))
-    game_ui.gauge_font.draw(
-        640, 654,
-        f'총 별점  {game_ui.total_stars} / 12',
-        (104, 58, 39)
-    )
     if return_button_pressed and return_button_hover:
         button_image = title_return_button_pressed
     elif return_button_hover:
