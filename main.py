@@ -1686,7 +1686,7 @@ def draw_curtain_call():
     draw_background(play_open_image)
 
     # 다섯 캐릭터가 타이틀 화면처럼 중앙을 향해 한 줄로 인사한다.
-    frame = min(7, int(curtain_call_elapsed / 0.16))
+    frame = int(curtain_call_elapsed / 0.16) % 8
 
     seal_x = 350
     seal_floor_y = DogPerformance.DOG_FLOOR_Y
