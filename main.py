@@ -1686,7 +1686,10 @@ def draw_curtain_call():
     draw_background(play_open_image)
 
     # 다섯 캐릭터가 타이틀 화면처럼 중앙을 향해 한 줄로 인사한다.
-    frame = int(curtain_call_elapsed / 0.16) % 8
+    if curtain_call_elapsed < CURTAIN_CALL_DURATION:
+        frame = int(curtain_call_elapsed / 0.16) % 8
+    else:
+        frame = 7
 
     seal_x = 350
     seal_floor_y = DogPerformance.DOG_FLOOR_Y
@@ -1759,9 +1762,11 @@ def draw_curtain_call():
         (104, 58, 39)
     )
     if curtain_call_elapsed >= CURTAIN_CALL_DURATION:
-        draw_tutorial_control_bubble(
-            prompt='모두 멋진 공연이었어! 함께 인사하자!',
-            hint='ENTER : 처음으로'
+        control_dialogue_font.draw(
+            SCREEN_WIDTH / 2,
+            92,
+            'ENTER : 타이틀 화면으로 돌아가기',
+            (104, 58, 39)
         )
 
 
