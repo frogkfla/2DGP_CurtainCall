@@ -148,9 +148,9 @@ BUTTON_WIDTH = 400
 BUTTON_HEIGHT = 133
 RETURN_BUTTON_X = 1110
 RETURN_BUTTON_Y = 86
-RETURN_BUTTON_DRAW_SIZE = 280
-RETURN_BUTTON_HIT_WIDTH = 260
-RETURN_BUTTON_HIT_HEIGHT = 76
+RETURN_BUTTON_DRAW_SIZE = 240
+RETURN_BUTTON_HIT_WIDTH = 225
+RETURN_BUTTON_HIT_HEIGHT = 66
 
 is_hover = False
 is_pressed = False
@@ -1813,7 +1813,7 @@ def draw_curtain_call():
         RETURN_BUTTON_DRAW_SIZE
     )
     return_button_font.draw(
-        RETURN_BUTTON_X,
+        RETURN_BUTTON_X - 65,
         RETURN_BUTTON_Y,
         '타이틀로 돌아가기',
         (104, 58, 39)
@@ -2042,7 +2042,7 @@ def main():
             os.path.dirname(os.path.abspath(__file__)),
             'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
         ),
-        12
+        17
     )
 
     # 게임 객체 생성
