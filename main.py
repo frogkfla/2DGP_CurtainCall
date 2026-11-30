@@ -77,6 +77,14 @@ FINAL_SCORE_REVEAL_DURATION = (
     FINAL_SCORE_FIRST_REVEAL_DELAY
     + FINAL_SCORE_REVEAL_INTERVAL * (FINAL_SCORE_REVEAL_COUNT - 1)
 )
+FINAL_SCORE_TOTAL_STAR_COUNT = 12
+FINAL_SCORE_TOTAL_STAR_INTERVAL = 0.12
+FINAL_SCORE_COMMENT_DELAY = 0.3
+FINAL_SCORE_COMPLETE_DURATION = (
+    FINAL_SCORE_REVEAL_DURATION
+    + FINAL_SCORE_TOTAL_STAR_INTERVAL * (FINAL_SCORE_TOTAL_STAR_COUNT - 1)
+    + FINAL_SCORE_COMMENT_DELAY
+)
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -500,7 +508,7 @@ def handle_events():
             elif game_state == FINAL_SCORE:
                 if (
                     event.key in (SDLK_RETURN, SDLK_KP_ENTER)
-                    and final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION
+                    and final_score_elapsed >= FINAL_SCORE_COMPLETE_DURATION
                 ):
                     curtain_call_elapsed = 0.0
                     game_state = CURTAIN_CALL
@@ -1766,6 +1774,7 @@ def draw_final_score():
         SCREEN_WIDTH,
         SCREEN_HEIGHT
     )
+    draw_bear_stage_darkness()
     labels = {
         'dog': '강아지의 후프 점프',
         'seal': '물개의 공 받기',
@@ -1784,7 +1793,7 @@ def draw_final_score():
 
     row_y_positions = (555, 455, 355, 255)
     final_result_font.draw(
-        385, 652, '공연별 결과', (239, 205, 145)
+        320, 652, '공연별 결과', (239, 205, 145)
     )
 
     for order_index, performance in enumerate(
@@ -1798,12 +1807,12 @@ def draw_final_score():
             else (235, 207, 163)
         )
         final_result_font.draw(
-            120, y + 5,
+            72, y + 5,
             f'{order_index + 1}장',
             color
         )
         final_result_detail_font.draw(
-            330, y + 5,
+            260, y + 5,
             labels[performance],
             color
         )
@@ -1812,9 +1821,9 @@ def draw_final_score():
                 result_star_fill if star_index < result
                 else result_star_empty
             )
-            star_image.draw(535 + star_index * 52, y, 46, 46)
+            star_image.draw(420 + star_index * 48, y, 42, 42)
         final_result_detail_font.draw(
-            725, y + 5, f'{result} / 3', color
+            570, y + 5, f'{result} / 3', color
         )
 
     if final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION:
@@ -1826,7 +1835,14 @@ def draw_final_score():
             f'{game_ui.total_stars} / 12',
             (255, 218, 142)
         )
-        for star_index in range(12):
+        elapsed_after_total_reveal = (
+            final_score_elapsed - FINAL_SCORE_REVEAL_DURATION
+        )
+        shown_total_stars = min(
+            FINAL_SCORE_TOTAL_STAR_COUNT,
+            int(elapsed_after_total_reveal / FINAL_SCORE_TOTAL_STAR_INTERVAL) + 1
+        )
+        for star_index in range(shown_total_stars):
             star_image = (
                 result_star_fill
                 if star_index < game_ui.total_stars
@@ -1840,7 +1856,8 @@ def draw_final_score():
                 34,
                 34
             )
-        draw_final_score_comment_bubble()
+        if final_score_elapsed >= FINAL_SCORE_COMPLETE_DURATION:
+            draw_final_score_comment_bubble()
 
 
 def draw_curtain_call():
