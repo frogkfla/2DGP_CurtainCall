@@ -761,6 +761,7 @@ def update(dt):
             start_next_performance_prep()
 
     elif game_state == CURTAIN_CALL:
+        mouse.update()
         curtain_call_elapsed = min(
             CURTAIN_CALL_DURATION,
             curtain_call_elapsed + dt
@@ -1677,17 +1678,42 @@ def draw_final_score():
 def draw_curtain_call():
     draw_background(play_open_image)
 
-    frame = int(curtain_call_elapsed / 0.16) % 8
+    # 다섯 캐릭터가 타이틀 화면처럼 중앙을 향해 한 줄로 인사한다.
+    frame = min(7, int(curtain_call_elapsed / 0.16))
+
+    seal_x = 145
+    seal_floor_y = DogPerformance.DOG_FLOOR_Y
+    seal_performance.seal_frame = frame
+    seal_performance._draw_seal(
+        x=seal_x,
+        row_name='caught',
+        floor_y=seal_floor_y
+    )
+    seal_height = (
+        seal_performance.SEAL_WIDTH
+        * (seal_performance.seal_rows['caught'][1]
+           - seal_performance.seal_rows['caught'][0])
+        / seal_performance.seal_frame_width
+    )
+    seal_performance._draw_ball(
+        seal_x - seal_performance.SEAL_WIDTH * 0.335,
+        seal_floor_y + seal_height * 0.93,
+        rotation=0
+    )
+
     dog_performance.frame_index = frame
     dog_performance.arrived = True
-    dog_performance._draw_dog(x=245)
+    dog_performance._draw_dog(x=390)
 
-    seal_performance.seal_frame = frame
-    seal_performance._draw_seal(x=500)
+    mouse.width = 104
+    mouse.height = 132
+    mouse.draw(x=640, feet_y=DogPerformance.DOG_FLOOR_Y, row=1)
+    mouse.width = 82
+    mouse.height = 105
 
-    cat_performance._draw_cat(x=755, frame=frame, row=1)
+    cat_performance._draw_cat(x=890, frame=frame, row=1)
     draw_bear_sprite(
-        frame, 2, 1015, BEAR_STAGE_BASE_Y,
+        frame, 2, 1130, BEAR_STAGE_BASE_Y,
         BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
     )
 

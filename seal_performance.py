@@ -210,8 +210,9 @@ class SealPerformance:
             size
         )
 
-    def _draw_seal(self, x=None, backstage=False):
-        row_name = 'idle'
+    def _draw_seal(
+        self, x=None, backstage=False, row_name='idle', floor_y=None
+    ):
         row_top, row_bottom = self.seal_rows[row_name]
         source_y = self.seal_image.h - row_bottom
         source_height = row_bottom - row_top
@@ -226,6 +227,8 @@ class SealPerformance:
         draw_height = self.SEAL_WIDTH * source_height / self.seal_frame_width
         if x is None:
             x = self.seal_x
+        if floor_y is None:
+            floor_y = self.seal_floor_y
         flip = '' if backstage else 'h'
 
         self.seal_image.clip_composite_draw(
@@ -236,7 +239,7 @@ class SealPerformance:
             0,
             flip,
             x,
-            self.seal_floor_y + draw_height / 2,
+            floor_y + draw_height / 2,
             self.SEAL_WIDTH,
             draw_height
         )
