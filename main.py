@@ -144,6 +144,7 @@ final_score_elapsed = 0.0
 final_score_spotlight = None
 final_result_font = None
 final_result_detail_font = None
+final_result_total_font = None
 bear_is_jumping = False
 bear_is_running = False
 greeting_active = False
@@ -1750,20 +1751,20 @@ def draw_final_score():
         current_spotlight = None
         revealed_performances = 0
 
-    row_y_positions = (548, 448, 348, 248)
+    row_y_positions = (560, 450, 340, 230)
     if current_spotlight is not None and current_spotlight < 4:
         pulse = min(
             max(elapsed_after_intro % FINAL_SCORE_REVEAL_INTERVAL, 0.0) / 0.22,
             1.0
         )
-        light_width = 500 + 70 * (1.0 - pulse)
-        light_height = 118 + 22 * (1.0 - pulse)
+        light_width = 270 + 40 * (1.0 - pulse)
+        light_height = 130 + 18 * (1.0 - pulse)
         final_score_spotlight.clip_draw(
-            0, 0,
+            round(final_score_spotlight.w / 2), 0,
             round(final_score_spotlight.w / 2),
             final_score_spotlight.h,
-            320,
-            row_y_positions[current_spotlight],
+            580,
+            row_y_positions[current_spotlight] - 12,
             light_width,
             light_height
         )
@@ -1772,20 +1773,26 @@ def draw_final_score():
             max(elapsed_after_intro % FINAL_SCORE_REVEAL_INTERVAL, 0.0) / 0.3,
             1.0
         )
-        light_size = 370 + 60 * (1.0 - pulse)
+        light_width = 440 + 55 * (1.0 - pulse)
+        light_height = 350 + 40 * (1.0 - pulse)
         final_score_spotlight.clip_draw(
-            0, 0,
+            round(final_score_spotlight.w / 2), 0,
             round(final_score_spotlight.w / 2),
             final_score_spotlight.h,
-            970,
-            382,
-            light_size,
-            light_size
+            1020,
+            390,
+            light_width,
+            light_height
         )
 
     final_result_font.draw(
-        320, 636, '공연별 별점', (239, 205, 145)
+        410, 652, '공연별 결과', (239, 205, 145)
     )
+    for divider_y in (505, 395, 285):
+        draw_rectangle(
+            65, divider_y, 785, divider_y + 2,
+            r=222, g=179, b=111, a=135, filled=True
+        )
 
     for order_index, performance in enumerate(
         performance_order[:revealed_performances]
@@ -1797,9 +1804,14 @@ def draw_final_score():
             if current_spotlight == order_index
             else (235, 207, 163)
         )
+        final_result_font.draw(
+            140, y + 5,
+            f'{order_index + 1}장',
+            color
+        )
         final_result_detail_font.draw(
-            320, y + 17,
-            f'{order_index + 1}장  {labels[performance]}',
+            355, y + 5,
+            labels[performance],
             color
         )
         for star_index in range(3):
@@ -1807,20 +1819,35 @@ def draw_final_score():
                 game_ui.star_fill if star_index < result
                 else game_ui.star_empty
             )
-            star_image.draw(282 + star_index * 34, y - 20, 25, 25)
+            star_image.draw(510 + star_index * 58, y - 32, 52, 52)
         final_result_detail_font.draw(
-            390, y - 20, f'{result} / 3', color
+            715, y - 24, f'{result} / 3', color
         )
 
     if final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION:
+        game_ui.title_image.draw(1020, 515, 430, 143)
         final_result_font.draw(
-            970, 426, '최종 스코어', (104, 58, 39)
+            1020, 542, '최종 스코어', (104, 58, 39)
         )
-        final_result_font.draw(
-            970, 365,
+        final_result_total_font.draw(
+            1020, 483,
             f'{game_ui.total_stars} / 12',
             (104, 58, 39)
         )
+        for star_index in range(12):
+            star_image = (
+                game_ui.star_fill
+                if star_index < game_ui.total_stars
+                else game_ui.star_empty
+            )
+            star_column = star_index % 6
+            star_row = star_index // 6
+            star_image.draw(
+                895 + star_column * 50,
+                375 - star_row * 56,
+                38,
+                38
+            )
         draw_tutorial_control_bubble(
             prompt=final_score_comment(),
             hint='ENTER : 커튼콜'
@@ -2054,7 +2081,7 @@ def main():
     global guide_font
     global control_dialogue_font
     global final_score_spotlight, final_result_font
-    global final_result_detail_font
+    global final_result_detail_font, final_result_total_font
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
@@ -2149,6 +2176,13 @@ def main():
             'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
         ),
         17
+    )
+    final_result_total_font = load_font(
+        os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
+        ),
+        40
     )
 
     # 게임 객체 생성
