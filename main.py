@@ -161,6 +161,7 @@ tutorial_music = None
 preparation_music = None
 performance_music = None
 result_music = None
+curtain_call_music = None
 active_music = None
 bear_is_jumping = False
 bear_is_running = False
@@ -681,7 +682,7 @@ def update(dt):
         CAT_OPENING, CAT_READY, CAT_CLOSING,
         BEAR_OPENING, BEAR_PLAY, BEAR_FINISH, BEAR_RESULT, BEAR_CLOSING
     )
-    result_music_states = (FINAL_SCORE, CURTAIN_CALL)
+    result_music_states = (FINAL_SCORE,)
     if game_state == TITLE:
         wanted_music = title_music
     elif game_state in tutorial_music_states:
@@ -692,6 +693,8 @@ def update(dt):
         wanted_music = performance_music
     elif game_state in result_music_states:
         wanted_music = result_music
+    elif game_state == CURTAIN_CALL:
+        wanted_music = curtain_call_music
     else:
         wanted_music = None
 
@@ -2131,7 +2134,7 @@ def main():
     global final_result_font, final_result_detail_font, final_result_total_font
     global result_star_fill, result_star_empty
     global title_music, tutorial_music, preparation_music, performance_music
-    global result_music, active_music
+    global result_music, curtain_call_music, active_music
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
@@ -2170,6 +2173,9 @@ def main():
     )
     result_music = load_music(
         asset_path('bgm', '120 - New Year\'s Countdown (5 Minutes).mp3')
+    )
+    curtain_call_music = load_music(
+        asset_path('bgm', '108 - Ball Toss.mp3')
     )
 
     # 커튼 이미지
