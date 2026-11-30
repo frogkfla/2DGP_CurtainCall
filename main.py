@@ -769,10 +769,9 @@ def update(dt):
 
     elif game_state == CURTAIN_CALL:
         mouse.update()
-        curtain_call_elapsed = min(
-            CURTAIN_CALL_DURATION,
-            curtain_call_elapsed + dt
-        )
+        # 이 시계로 커튼 진행과 동물 애니메이션을 함께 계산하므로
+        # 안내 문구가 나온 뒤에도 계속 흘러야 캐릭터가 멈추지 않는다.
+        curtain_call_elapsed += dt
 
     elif game_state == INTERMISSION:
         intermission_time += dt
@@ -1686,10 +1685,7 @@ def draw_curtain_call():
     draw_background(play_open_image)
 
     # 다섯 캐릭터가 타이틀 화면처럼 중앙을 향해 한 줄로 인사한다.
-    if curtain_call_elapsed < CURTAIN_CALL_DURATION:
-        frame = int(curtain_call_elapsed / 0.16) % 8
-    else:
-        frame = 7
+    frame = int(curtain_call_elapsed / 0.16) % 8
 
     seal_x = 350
     seal_floor_y = DogPerformance.DOG_FLOOR_Y
