@@ -148,8 +148,9 @@ BUTTON_WIDTH = 400
 BUTTON_HEIGHT = 133
 RETURN_BUTTON_X = 1110
 RETURN_BUTTON_Y = 86
-RETURN_BUTTON_HIT_WIDTH = 310
-RETURN_BUTTON_HIT_HEIGHT = 92
+RETURN_BUTTON_DRAW_SIZE = 280
+RETURN_BUTTON_HIT_WIDTH = 260
+RETURN_BUTTON_HIT_HEIGHT = 76
 
 is_hover = False
 is_pressed = False
@@ -1805,8 +1806,13 @@ def draw_curtain_call():
     else:
         button_image = title_return_button_normal
 
-    button_image.draw(RETURN_BUTTON_X, RETURN_BUTTON_Y, 330, 330)
-    game_ui.gauge_font.draw(
+    button_image.draw(
+        RETURN_BUTTON_X,
+        RETURN_BUTTON_Y,
+        RETURN_BUTTON_DRAW_SIZE,
+        RETURN_BUTTON_DRAW_SIZE
+    )
+    return_button_font.draw(
         RETURN_BUTTON_X,
         RETURN_BUTTON_Y,
         '타이틀로 돌아가기',
@@ -1950,6 +1956,7 @@ def main():
     global button_normal, button_hover, button_pressed
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
+    global return_button_font
     global mouse, dialogue, tutorial, tutorial_prep, game_ui
     global dog_performance, seal_performance, cat_performance
     global guide_font
@@ -2029,6 +2036,13 @@ def main():
             'assets', 'fonts', 'Griun_Fromsol-Rg.ttf'
         ),
         16
+    )
+    return_button_font = load_font(
+        os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
+        ),
+        12
     )
 
     # 게임 객체 생성
