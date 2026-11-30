@@ -87,12 +87,10 @@ play_open_image = None
 curtain_left = None
 curtain_right = None
 
-button_normal = None
-button_hover = None
-button_pressed = None
 title_return_button_normal = None
 title_return_button_hover = None
 title_return_button_pressed = None
+start_button_font = None
 return_button_hover = False
 return_button_pressed = False
 
@@ -144,8 +142,9 @@ greeting_completed = False
 # 시작 버튼
 BUTTON_X = 640
 BUTTON_Y = 140
-BUTTON_WIDTH = 400
-BUTTON_HEIGHT = 133
+BUTTON_WIDTH = 255
+BUTTON_HEIGHT = 72
+START_BUTTON_DRAW_SIZE = 270
 RETURN_BUTTON_X = 1110
 RETURN_BUTTON_Y = 86
 RETURN_BUTTON_DRAW_SIZE = 240
@@ -887,17 +886,23 @@ def draw_background(image):
 
 def draw_start_button():
     if is_pressed and is_hover:
-        image = button_pressed
+        image = title_return_button_pressed
     elif is_hover:
-        image = button_hover
+        image = title_return_button_hover
     else:
-        image = button_normal
+        image = title_return_button_normal
 
     image.draw(
         BUTTON_X,
         BUTTON_Y,
-        BUTTON_WIDTH,
-        BUTTON_HEIGHT
+        START_BUTTON_DRAW_SIZE,
+        START_BUTTON_DRAW_SIZE
+    )
+    start_button_font.draw(
+        BUTTON_X - 45,
+        BUTTON_Y,
+        '게임 시작',
+        (104, 58, 39)
     )
 
 
@@ -1953,10 +1958,10 @@ def main():
     global running, game_state
     global title_image, ready_image, play_image, play_open_image
     global curtain_left, curtain_right
-    global button_normal, button_hover, button_pressed
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
     global return_button_font
+    global start_button_font
     global mouse, dialogue, tutorial, tutorial_prep, game_ui
     global dog_performance, seal_performance, cat_performance
     global guide_font
@@ -1995,19 +2000,7 @@ def main():
         asset_path('curtains', 'curtain_right_closed.png')
     )
 
-    # 시작 버튼 이미지
-    button_normal = load_image(
-        asset_path('ui', 'start_button_normal.png')
-    )
-
-    button_hover = load_image(
-        asset_path('ui', 'start_button_hover.png')
-    )
-
-    button_pressed = load_image(
-        asset_path('ui', 'start_button_pressed.png')
-    )
-
+    # 타이틀 시작 버튼과 커튼콜 복귀 버튼에서 함께 쓰는 상태별 티켓 이미지
     title_return_button_normal = load_image(
         asset_path('ui', 'title_return_button_normal.png')
     )
@@ -2043,6 +2036,13 @@ def main():
             'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
         ),
         17
+    )
+    start_button_font = load_font(
+        os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
+        ),
+        24
     )
 
     # 게임 객체 생성
