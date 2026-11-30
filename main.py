@@ -325,6 +325,13 @@ def handle_events():
                 bear_preview_elapsed = 0.0
                 game_state = BEAR_PREP
                 continue
+            elif event.key in (SDLK_0, SDLK_KP_0):
+                if len(performance_order) != 4:
+                    performance_order = ['dog', 'seal', 'cat', 'bear']
+                performance_order_index = len(performance_order)
+                curtain_call_elapsed = 0.0
+                game_state = FINAL_SCORE
+                continue
 
             # 무대 뒤 게임 설명
             if game_state == READY:
