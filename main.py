@@ -67,6 +67,10 @@ BEAR_FINISH = 25
 BEAR_RESULT = 26
 BEAR_CLOSING = 27
 GAME_OVER = 28
+FINAL_SCORE = 29
+CURTAIN_CALL = 30
+CURTAIN_CALL_OPEN_DURATION = 1.8
+CURTAIN_CALL_DURATION = 5.0
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -126,6 +130,7 @@ bear_closing_elapsed = 0.0
 bear_spotlight_covered_elapsed = 0.0
 bear_spotlight_unlit_elapsed = 0.0
 bear_star_rating = 0
+curtain_call_elapsed = 0.0
 bear_is_jumping = False
 bear_is_running = False
 greeting_active = False
@@ -177,12 +182,12 @@ def performance_chapter(performance):
 
 def start_next_performance_prep():
     global game_state, performance_order, performance_order_index
-    global bear_preview_elapsed
+    global bear_preview_elapsed, curtain_call_elapsed
     global dog_performance, seal_performance, cat_performance
 
     if performance_order_index >= len(performance_order):
-        # 네 공연을 모두 마치면 새 순회를 자동으로 시작하지 않는다.
-        # 타이틀로 돌아가 새 캠페인을 시작할 때 순서를 다시 섞는다.
+        curtain_call_elapsed = 0.0
+        game_state = FINAL_SCORE
         return
 
     performance = performance_order[performance_order_index]
@@ -275,6 +280,7 @@ def handle_events():
     global bear_spotlight_x, bear_spotlight_y
     global bear_closing_elapsed
     global performance_order, performance_order_index
+    global curtain_call_elapsed
 
     for event in get_events():
 
@@ -383,6 +389,7 @@ def handle_events():
                         # 본 게임은 튜토리얼 보상과 분리해 게이지 0%로 시작한다.
                         game_ui.boredom = 0.0
                         game_ui.game_over = False
+                        game_ui.total_stars = 0
                         performance_order = ['dog', 'seal', 'cat', 'bear']
                         random.shuffle(performance_order)
                         performance_order_index = 0
@@ -442,6 +449,18 @@ def handle_events():
 
             elif game_state == GAME_OVER:
                 if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                    restart_campaign()
+
+            elif game_state == FINAL_SCORE:
+                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                    curtain_call_elapsed = 0.0
+                    game_state = CURTAIN_CALL
+
+            elif game_state == CURTAIN_CALL:
+                if (
+                    curtain_call_elapsed >= CURTAIN_CALL_DURATION
+                    and event.key in (SDLK_RETURN, SDLK_KP_ENTER)
+                ):
                     restart_campaign()
 
             elif game_state == CAT_READY:
@@ -559,6 +578,7 @@ def update(dt):
     global bear_finish_elapsed, bear_closing_elapsed
     global bear_spotlight_covered_elapsed, bear_spotlight_unlit_elapsed
     global bear_star_rating
+    global curtain_call_elapsed
     global greeting_active, greeting_time, greeting_completed
 
     game_ui.update(dt)
@@ -573,7 +593,7 @@ def update(dt):
             game_state in tutorial_drain_states
             or game_state >= CHAPTER1_INTRO
         )
-        and game_state != GAME_OVER
+        and game_state not in (GAME_OVER, FINAL_SCORE, CURTAIN_CALL)
         and not bear_is_lit_during_play
     ):
         game_ui.drain_continuously(dt)
@@ -739,6 +759,12 @@ def update(dt):
         if bear_closing_elapsed >= SEAL_CLOSING_DURATION:
             bear_closing_elapsed = SEAL_CLOSING_DURATION
             start_next_performance_prep()
+
+    elif game_state == CURTAIN_CALL:
+        curtain_call_elapsed = min(
+            CURTAIN_CALL_DURATION,
+            curtain_call_elapsed + dt
+        )
 
     elif game_state == INTERMISSION:
         intermission_time += dt
@@ -1594,6 +1620,106 @@ def draw_game_over():
     )
 
 
+def performance_star_score(performance):
+    scores = {
+        'dog': dog_performance.star_rating,
+        'seal': seal_performance.star_rating,
+        'cat': cat_performance.star_rating,
+        'bear': bear_star_rating,
+    }
+    return scores[performance]
+
+
+def draw_final_score():
+    draw_background(play_open_image)
+    curtain_left.draw(
+        SCREEN_WIDTH / 2,
+        SCREEN_HEIGHT / 2,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+    curtain_right.draw(
+        SCREEN_WIDTH / 2,
+        SCREEN_HEIGHT / 2 + RIGHT_CURTAIN_Y_OFFSET,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+
+    game_ui.title_image.draw(640, 590, 440, 130)
+    game_ui.font.draw(640, 603, '오늘의 공연 결산', (104, 58, 39))
+    game_ui.gauge_font.draw(
+        640, 535,
+        f'최종 별점  {game_ui.total_stars} / 12',
+        (104, 58, 39)
+    )
+
+    labels = {
+        'dog': '강아지의 후프 점프',
+        'seal': '물개의 공 받기',
+        'cat': '고양이의 접시 돌리기',
+        'bear': '곰의 스포트라이트',
+    }
+    for order_index, performance in enumerate(performance_order):
+        y = 465 - order_index * 42
+        result = performance_star_score(performance)
+        game_ui.gauge_font.draw(
+            640, y,
+            f'{order_index + 1}장  {labels[performance]}   {result} / 3',
+            (104, 58, 39)
+        )
+
+    draw_tutorial_control_bubble(
+        prompt='네 공연이 모두 끝났어! 멋진 무대였어!',
+        hint='ENTER : 커튼콜'
+    )
+
+
+def draw_curtain_call():
+    draw_background(play_open_image)
+
+    frame = int(curtain_call_elapsed / 0.16) % 8
+    dog_performance.frame_index = frame
+    dog_performance.arrived = True
+    dog_performance._draw_dog(x=245)
+
+    seal_performance.seal_frame = frame
+    seal_performance._draw_seal(x=500)
+
+    cat_performance._draw_cat(x=755, frame=frame, row=1)
+    draw_bear_sprite(
+        frame, 2, 1015, BEAR_STAGE_BASE_Y,
+        BEAR_SPRITE_SIZE, BEAR_SPRITE_SIZE
+    )
+
+    progress = min(curtain_call_elapsed / CURTAIN_CALL_OPEN_DURATION, 1.0)
+    move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(progress)
+    curtain_left.draw(
+        SCREEN_WIDTH / 2 - move_distance,
+        SCREEN_HEIGHT / 2,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+    curtain_right.draw(
+        SCREEN_WIDTH / 2 + move_distance,
+        SCREEN_HEIGHT / 2 + RIGHT_CURTAIN_Y_OFFSET,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT
+    )
+
+    game_ui.title_image.draw(640, 680, 360, 105)
+    game_ui.font.draw(640, 681, '커튼콜!', (104, 58, 39))
+    game_ui.gauge_font.draw(
+        640, 625,
+        f'오늘의 별점  {game_ui.total_stars} / 12',
+        (104, 58, 39)
+    )
+    if curtain_call_elapsed >= CURTAIN_CALL_DURATION:
+        draw_tutorial_control_bubble(
+            prompt='모두 멋진 공연이었어! 함께 인사하자!',
+            hint='ENTER : 처음으로'
+        )
+
+
 def spotlight_overlaps_bear():
     # 투명 여백을 제외한 곰 실루엣을 타원으로 보고, 빛의 밝은 중심부만 겹침에 사용.
     bear_radius_x = BEAR_SILHOUETTE_RADIUS_X
@@ -1709,6 +1835,12 @@ def draw():
 
     elif game_state == GAME_OVER:
         draw_game_over()
+
+    elif game_state == FINAL_SCORE:
+        draw_final_score()
+
+    elif game_state == CURTAIN_CALL:
+        draw_curtain_call()
 
     update_canvas()
 
