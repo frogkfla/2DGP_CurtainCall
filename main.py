@@ -141,10 +141,11 @@ bear_spotlight_unlit_elapsed = 0.0
 bear_star_rating = 0
 curtain_call_elapsed = 0.0
 final_score_elapsed = 0.0
-final_score_spotlight = None
 final_result_font = None
 final_result_detail_font = None
 final_result_total_font = None
+result_star_fill = None
+result_star_empty = None
 bear_is_jumping = False
 bear_is_running = False
 greeting_active = False
@@ -1719,6 +1720,38 @@ def final_score_comment():
     return '조금 아쉬웠어도\n끝까지 해낸 게 멋져!'
 
 
+def draw_final_score_comment_bubble():
+    bubble_x = 1028
+    bubble_y = 115
+    control_dialogue_image.clip_composite_draw(
+        0, 0,
+        control_dialogue_image.w,
+        control_dialogue_image.h,
+        0, 'h',
+        bubble_x, bubble_y, 300, 123
+    )
+    mouse_ui_image.clip_composite_draw(
+        0, 0,
+        mouse_ui_image.w,
+        mouse_ui_image.h,
+        0, 'h',
+        1205, 72, 120, 80
+    )
+
+    lines = wrap_control_prompt(final_score_comment())
+    first_line_y = 123 + (len(lines) - 1) * 9
+    for line_index, text_line in enumerate(lines):
+        control_dialogue_font.draw(
+            bubble_x - 108,
+            first_line_y - line_index * 18,
+            text_line,
+            (104, 58, 39)
+        )
+    tutorial_end_dialogue.hint_font.draw(
+        1030, 96, 'ENTER : 커튼콜', (125, 85, 60)
+    )
+
+
 def draw_final_score():
     draw_background(play_open_image)
     curtain_left.draw(
@@ -1733,8 +1766,6 @@ def draw_final_score():
         SCREEN_WIDTH,
         SCREEN_HEIGHT
     )
-    draw_bear_stage_darkness()
-
     labels = {
         'dog': '강아지의 후프 점프',
         'seal': '물개의 공 받기',
@@ -1751,48 +1782,10 @@ def draw_final_score():
         current_spotlight = None
         revealed_performances = 0
 
-    row_y_positions = (560, 450, 340, 230)
-    if current_spotlight is not None and current_spotlight < 4:
-        pulse = min(
-            max(elapsed_after_intro % FINAL_SCORE_REVEAL_INTERVAL, 0.0) / 0.22,
-            1.0
-        )
-        light_width = 270 + 40 * (1.0 - pulse)
-        light_height = 130 + 18 * (1.0 - pulse)
-        final_score_spotlight.clip_draw(
-            round(final_score_spotlight.w / 2), 0,
-            round(final_score_spotlight.w / 2),
-            final_score_spotlight.h,
-            580,
-            row_y_positions[current_spotlight] - 12,
-            light_width,
-            light_height
-        )
-    elif current_spotlight == 4:
-        pulse = min(
-            max(elapsed_after_intro % FINAL_SCORE_REVEAL_INTERVAL, 0.0) / 0.3,
-            1.0
-        )
-        light_width = 440 + 55 * (1.0 - pulse)
-        light_height = 350 + 40 * (1.0 - pulse)
-        final_score_spotlight.clip_draw(
-            round(final_score_spotlight.w / 2), 0,
-            round(final_score_spotlight.w / 2),
-            final_score_spotlight.h,
-            1020,
-            390,
-            light_width,
-            light_height
-        )
-
+    row_y_positions = (555, 455, 355, 255)
     final_result_font.draw(
-        410, 652, '공연별 결과', (239, 205, 145)
+        385, 652, '공연별 결과', (239, 205, 145)
     )
-    for divider_y in (505, 395, 285):
-        draw_rectangle(
-            65, divider_y, 785, divider_y + 2,
-            r=222, g=179, b=111, a=135, filled=True
-        )
 
     for order_index, performance in enumerate(
         performance_order[:revealed_performances]
@@ -1800,58 +1793,54 @@ def draw_final_score():
         y = row_y_positions[order_index]
         result = performance_star_score(performance)
         color = (
-            (104, 58, 39)
+            (255, 218, 142)
             if current_spotlight == order_index
             else (235, 207, 163)
         )
         final_result_font.draw(
-            140, y + 5,
+            120, y + 5,
             f'{order_index + 1}장',
             color
         )
         final_result_detail_font.draw(
-            355, y + 5,
+            330, y + 5,
             labels[performance],
             color
         )
         for star_index in range(3):
             star_image = (
-                game_ui.star_fill if star_index < result
-                else game_ui.star_empty
+                result_star_fill if star_index < result
+                else result_star_empty
             )
-            star_image.draw(510 + star_index * 58, y - 32, 52, 52)
+            star_image.draw(535 + star_index * 52, y, 46, 46)
         final_result_detail_font.draw(
-            715, y - 24, f'{result} / 3', color
+            725, y + 5, f'{result} / 3', color
         )
 
     if final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION:
-        game_ui.title_image.draw(1020, 515, 430, 143)
         final_result_font.draw(
-            1020, 542, '최종 스코어', (104, 58, 39)
+            1020, 550, '최종 스코어', (239, 205, 145)
         )
         final_result_total_font.draw(
-            1020, 483,
+            1020, 480,
             f'{game_ui.total_stars} / 12',
-            (104, 58, 39)
+            (255, 218, 142)
         )
         for star_index in range(12):
             star_image = (
-                game_ui.star_fill
+                result_star_fill
                 if star_index < game_ui.total_stars
-                else game_ui.star_empty
+                else result_star_empty
             )
             star_column = star_index % 6
             star_row = star_index // 6
             star_image.draw(
                 895 + star_column * 50,
-                375 - star_row * 56,
-                38,
-                38
+                382 - star_row * 54,
+                34,
+                34
             )
-        draw_tutorial_control_bubble(
-            prompt=final_score_comment(),
-            hint='ENTER : 커튼콜'
-        )
+        draw_final_score_comment_bubble()
 
 
 def draw_curtain_call():
@@ -2080,8 +2069,8 @@ def main():
     global dog_performance, seal_performance, cat_performance
     global guide_font
     global control_dialogue_font
-    global final_score_spotlight, final_result_font
-    global final_result_detail_font, final_result_total_font
+    global final_result_font, final_result_detail_font, final_result_total_font
+    global result_star_fill, result_star_empty
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
@@ -2126,8 +2115,11 @@ def main():
     title_return_button_pressed = load_image(
         asset_path('ui', 'title_return_button_pressed.png')
     )
-    final_score_spotlight = load_image(
-        asset_path('props', 'light_1.png')
+    result_star_fill = load_image(
+        asset_path('ui', 'star_fill.png')
+    )
+    result_star_empty = load_image(
+        asset_path('ui', 'star_empty.png')
     )
 
     mouse_ui_image = load_image(
