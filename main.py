@@ -1925,7 +1925,7 @@ def main():
     )
 
     play_open_image = load_image(
-        asset_path('background', 'circus_stage_front_open.png')
+        asset_path('background', 'circus_stage_front.png')
     )
 
     # 커튼 이미지
