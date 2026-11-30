@@ -1729,7 +1729,7 @@ def final_score_comment():
 
 
 def draw_final_score_comment_bubble():
-    bubble_x = 800
+    bubble_x = 900
     bubble_y = 250
     control_dialogue_image.clip_composite_draw(
         0, 0,
@@ -1743,7 +1743,7 @@ def draw_final_score_comment_bubble():
         mouse_ui_image.w,
         mouse_ui_image.h,
         0, 'h',
-        960, bubble_y - 43, 120, 80
+        1120, bubble_y - 43, 120, 80
     )
 
     lines = wrap_control_prompt(final_score_comment())
