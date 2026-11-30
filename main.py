@@ -1688,9 +1688,9 @@ def draw_curtain_call():
     # 다섯 캐릭터가 타이틀 화면처럼 중앙을 향해 한 줄로 인사한다.
     frame = min(7, int(curtain_call_elapsed / 0.16))
 
-    seal_x = 315
+    seal_x = 350
     seal_floor_y = DogPerformance.DOG_FLOOR_Y
-    seal_width = 225
+    seal_width = 185
     seal_performance.seal_frame = frame
     seal_performance._draw_seal(
         x=seal_x,
@@ -1707,14 +1707,14 @@ def draw_curtain_call():
     seal_performance._draw_ball(
         seal_x - seal_width * 0.335,
         seal_floor_y + seal_height * 0.93,
-        size=50,
+        size=42,
         rotation=0
     )
 
     dog_performance.frame_index = frame
     dog_performance.arrived = True
     dog_performance._draw_dog(
-        x=500, width=150, height=134, feet_y=DogPerformance.DOG_FLOOR_Y
+        x=510, width=130, height=116, feet_y=DogPerformance.DOG_FLOOR_Y
     )
 
     mouse.width = 72
@@ -1724,14 +1724,15 @@ def draw_curtain_call():
     mouse.height = 105
 
     cat_performance._draw_cat(
-        x=780,
+        x=770,
         frame=frame,
         row=1,
-        width=150,
+        width=130,
         feet_y=DogPerformance.DOG_FLOOR_Y
     )
     draw_bear_sprite(
-        frame, 2, 965, BEAR_STAGE_BASE_Y,
+        frame, 2, 930,
+        DogPerformance.DOG_FLOOR_Y + 205 / 2 - 2,
         205, 205
     )
 
