@@ -1729,8 +1729,8 @@ def final_score_comment():
 
 
 def draw_final_score_comment_bubble():
-    bubble_x = 900
-    bubble_y = 250
+    bubble_x = 940
+    bubble_y = 285
     control_dialogue_image.clip_composite_draw(
         0, 0,
         control_dialogue_image.w,
