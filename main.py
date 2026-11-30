@@ -154,6 +154,7 @@ final_result_detail_font = None
 final_result_total_font = None
 result_star_fill = None
 result_star_empty = None
+title_music = None
 bear_is_jumping = False
 bear_is_running = False
 greeting_active = False
@@ -658,6 +659,13 @@ def update(dt):
     global curtain_call_elapsed
     global final_score_elapsed
     global greeting_active, greeting_time, greeting_completed
+
+    if title_music is not None:
+        if game_state == TITLE:
+            if not pico2d.Mix_PlayingMusic():
+                title_music.repeat_play()
+        elif pico2d.Mix_PlayingMusic():
+            title_music.stop()
 
     game_ui.update(dt)
 
@@ -2077,6 +2085,7 @@ def main():
     global control_dialogue_font
     global final_result_font, final_result_detail_font, final_result_total_font
     global result_star_fill, result_star_empty
+    global title_music
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
@@ -2100,6 +2109,9 @@ def main():
 
     play_open_image = load_image(
         asset_path('background', 'circus_stage_front.png')
+    )
+    title_music = load_music(
+        asset_path('bgm', '102 - New Year\'s Day.mp3')
     )
 
     # 커튼 이미지
@@ -2267,6 +2279,8 @@ def main():
 
         delay(0.01)
 
+    if title_music is not None:
+        title_music.stop()
     close_canvas()
 
 
