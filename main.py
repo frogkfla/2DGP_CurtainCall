@@ -1750,20 +1750,19 @@ def draw_curtain_call():
         SCREEN_HEIGHT
     )
 
-    game_ui.title_image.draw(640, 680, 360, 105)
-    game_ui.font.draw(640, 681, '커튼콜!', (104, 58, 39))
+    game_ui.title_image.draw(640, 680, 440, 130)
+    game_ui.font.draw(640, 693, '커튼콜', (104, 58, 39))
     game_ui.gauge_font.draw(
-        640, 625,
-        f'오늘의 별점  {game_ui.total_stars} / 12',
+        640, 654,
+        f'총 별점  {game_ui.total_stars} / 12',
         (104, 58, 39)
     )
-    if curtain_call_elapsed >= CURTAIN_CALL_DURATION:
-        control_dialogue_font.draw(
-            SCREEN_WIDTH / 2,
-            92,
-            'ENTER : 타이틀 화면으로 돌아가기',
-            (104, 58, 39)
-        )
+    control_dialogue_font.draw(
+        SCREEN_WIDTH / 2,
+        92,
+        'ENTER : 타이틀 화면으로 돌아가기',
+        (104, 58, 39)
+    )
 
 
 def spotlight_overlaps_bear():
