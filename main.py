@@ -1812,7 +1812,7 @@ def draw_final_score():
             color
         )
         final_result_detail_font.draw(
-            260, y + 5,
+            220, y + 5,
             labels[performance],
             color
         )
@@ -1821,10 +1821,7 @@ def draw_final_score():
                 result_star_fill if star_index < result
                 else result_star_empty
             )
-            star_image.draw(420 + star_index * 48, y, 42, 42)
-        final_result_detail_font.draw(
-            570, y + 5, f'{result} / 3', color
-        )
+            star_image.draw(440 + star_index * 50, y + 12, 42, 42)
 
     if final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION:
         final_result_font.draw(
