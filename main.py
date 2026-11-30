@@ -70,7 +70,6 @@ GAME_OVER = 28
 FINAL_SCORE = 29
 CURTAIN_CALL = 30
 CURTAIN_CALL_OPEN_DURATION = 1.8
-CURTAIN_CALL_DURATION = 5.0
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -91,6 +90,11 @@ curtain_right = None
 button_normal = None
 button_hover = None
 button_pressed = None
+title_return_button_normal = None
+title_return_button_hover = None
+title_return_button_pressed = None
+return_button_hover = False
+return_button_pressed = False
 
 # 게임 객체
 mouse = None
@@ -142,6 +146,10 @@ BUTTON_X = 640
 BUTTON_Y = 140
 BUTTON_WIDTH = 400
 BUTTON_HEIGHT = 133
+RETURN_BUTTON_X = 1110
+RETURN_BUTTON_Y = 86
+RETURN_BUTTON_HIT_WIDTH = 310
+RETURN_BUTTON_HIT_HEIGHT = 92
 
 is_hover = False
 is_pressed = False
@@ -215,6 +223,7 @@ def restart_campaign():
     global game_state, mouse, dialogue, tutorial, tutorial_prep
     global dog_performance, seal_performance, cat_performance
     global is_hover, is_pressed, opening_time, intermission_time
+    global return_button_hover, return_button_pressed
     global greeting_active, greeting_time, greeting_completed
     global performance_order, performance_order_index
 
@@ -247,6 +256,8 @@ def restart_campaign():
         reset_dialogue(dialogue_object)
     is_hover = False
     is_pressed = False
+    return_button_hover = False
+    return_button_pressed = False
     opening_time = 0.0
     intermission_time = 0.0
     greeting_active = False
@@ -262,6 +273,15 @@ def is_mouse_on_button(x, y):
     top = BUTTON_Y + BUTTON_HEIGHT / 2
 
     return left <= x <= right and bottom <= y <= top
+
+
+def is_mouse_on_title_return_button(x, y):
+    return (
+        RETURN_BUTTON_X - RETURN_BUTTON_HIT_WIDTH / 2 <= x
+        <= RETURN_BUTTON_X + RETURN_BUTTON_HIT_WIDTH / 2
+        and RETURN_BUTTON_Y - RETURN_BUTTON_HIT_HEIGHT / 2 <= y
+        <= RETURN_BUTTON_Y + RETURN_BUTTON_HIT_HEIGHT / 2
+    )
 
 
 # --------------------------------------------------
@@ -281,6 +301,7 @@ def handle_events():
     global bear_closing_elapsed
     global performance_order, performance_order_index
     global curtain_call_elapsed
+    global return_button_hover, return_button_pressed
 
     for event in get_events():
 
@@ -463,13 +484,6 @@ def handle_events():
                     curtain_call_elapsed = 0.0
                     game_state = CURTAIN_CALL
 
-            elif game_state == CURTAIN_CALL:
-                if (
-                    curtain_call_elapsed >= CURTAIN_CALL_DURATION
-                    and event.key in (SDLK_RETURN, SDLK_KP_ENTER)
-                ):
-                    restart_campaign()
-
             elif game_state == CAT_READY:
                 if (
                     cat_performance.phase == 'result'
@@ -534,6 +548,33 @@ def handle_events():
                 game_state = SEAL_CLOSING
             else:
                 seal_performance.handle_performance_event(event)
+            continue
+
+        if game_state == CURTAIN_CALL:
+            if event.type in (
+                SDL_MOUSEMOTION,
+                SDL_MOUSEBUTTONDOWN,
+                SDL_MOUSEBUTTONUP
+            ):
+                mouse_x = event.x
+                mouse_y = SCREEN_HEIGHT - event.y
+                if event.type == SDL_MOUSEMOTION:
+                    return_button_hover = is_mouse_on_title_return_button(
+                        mouse_x, mouse_y
+                    )
+                elif event.type == SDL_MOUSEBUTTONDOWN:
+                    if event.button == SDL_BUTTON_LEFT:
+                        return_button_hover = is_mouse_on_title_return_button(
+                            mouse_x, mouse_y
+                        )
+                        return_button_pressed = return_button_hover
+                elif event.button == SDL_BUTTON_LEFT:
+                    return_button_hover = is_mouse_on_title_return_button(
+                        mouse_x, mouse_y
+                    )
+                    if return_button_pressed and return_button_hover:
+                        restart_campaign()
+                    return_button_pressed = False
             continue
 
         # 타이틀 화면 이외에는 시작 버튼 이벤트 무시
@@ -1757,10 +1798,18 @@ def draw_curtain_call():
         f'총 별점  {game_ui.total_stars} / 12',
         (104, 58, 39)
     )
-    control_dialogue_font.draw(
-        SCREEN_WIDTH / 2,
-        92,
-        'ENTER : 타이틀 화면으로 돌아가기',
+    if return_button_pressed and return_button_hover:
+        button_image = title_return_button_pressed
+    elif return_button_hover:
+        button_image = title_return_button_hover
+    else:
+        button_image = title_return_button_normal
+
+    button_image.draw(RETURN_BUTTON_X, RETURN_BUTTON_Y, 330, 330)
+    game_ui.gauge_font.draw(
+        RETURN_BUTTON_X,
+        RETURN_BUTTON_Y,
+        '타이틀로 돌아가기',
         (104, 58, 39)
     )
 
@@ -1899,6 +1948,8 @@ def main():
     global title_image, ready_image, play_image, play_open_image
     global curtain_left, curtain_right
     global button_normal, button_hover, button_pressed
+    global title_return_button_normal, title_return_button_hover
+    global title_return_button_pressed
     global mouse, dialogue, tutorial, tutorial_prep, game_ui
     global dog_performance, seal_performance, cat_performance
     global guide_font
@@ -1948,6 +1999,16 @@ def main():
 
     button_pressed = load_image(
         asset_path('ui', 'start_button_pressed.png')
+    )
+
+    title_return_button_normal = load_image(
+        asset_path('ui', 'title_return_button_normal.png')
+    )
+    title_return_button_hover = load_image(
+        asset_path('ui', 'title_return_button_hover.png')
+    )
+    title_return_button_pressed = load_image(
+        asset_path('ui', 'title_return_button_pressed.png')
     )
 
     mouse_ui_image = load_image(
