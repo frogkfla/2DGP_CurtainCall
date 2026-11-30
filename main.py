@@ -1730,7 +1730,7 @@ def final_score_comment():
 
 def draw_final_score_comment_bubble():
     bubble_x = 940
-    bubble_y = 285
+    bubble_y = 305
     control_dialogue_image.clip_composite_draw(
         0, 0,
         control_dialogue_image.w,
@@ -1743,7 +1743,7 @@ def draw_final_score_comment_bubble():
         mouse_ui_image.w,
         mouse_ui_image.h,
         0, 'h',
-        1120, bubble_y - 43, 120, 80
+        1120, 227, 120, 80
     )
 
     lines = wrap_control_prompt(final_score_comment())
@@ -1848,7 +1848,7 @@ def draw_final_score():
             arc_position = 1.0 - ((star_index - 5.5) / 5.5) ** 2
             star_image.draw(
                 690 + star_index * 49,
-                365 + 75 * arc_position,
+                385 + 75 * arc_position,
                 36,
                 36
             )
