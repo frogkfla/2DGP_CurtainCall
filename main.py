@@ -1744,19 +1744,6 @@ def draw_curtain_call():
         floor_y=seal_floor_y,
         width=seal_width
     )
-    seal_height = (
-        seal_width
-        * (seal_performance.seal_rows['caught'][1]
-           - seal_performance.seal_rows['caught'][0])
-        / seal_performance.seal_frame_width
-    )
-    seal_performance._draw_ball(
-        seal_x - seal_width * 0.335,
-        seal_floor_y + seal_height * 0.93,
-        size=42,
-        rotation=0
-    )
-
     dog_performance.frame_index = frame
     dog_performance.arrived = True
     dog_performance._draw_dog(
