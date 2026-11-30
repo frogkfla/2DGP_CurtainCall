@@ -158,6 +158,7 @@ result_star_empty = None
 title_music = None
 tutorial_music = None
 preparation_music = None
+result_music = None
 active_music = None
 bear_is_jumping = False
 bear_is_running = False
@@ -672,12 +673,15 @@ def update(dt):
     preparation_music_states = (
         CHAPTER1_PREP, SEAL_PREP, CAT_PREP, BEAR_PREP
     )
+    result_music_states = (FINAL_SCORE, CURTAIN_CALL)
     if game_state == TITLE:
         wanted_music = title_music
     elif game_state in tutorial_music_states:
         wanted_music = tutorial_music
     elif game_state in preparation_music_states:
         wanted_music = preparation_music
+    elif game_state in result_music_states:
+        wanted_music = result_music
     else:
         wanted_music = None
 
@@ -2112,7 +2116,8 @@ def main():
     global control_dialogue_font
     global final_result_font, final_result_detail_font, final_result_total_font
     global result_star_fill, result_star_empty
-    global title_music, tutorial_music, preparation_music, active_music
+    global title_music, tutorial_music, preparation_music
+    global result_music, active_music
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
@@ -2145,6 +2150,9 @@ def main():
     )
     preparation_music = load_music(
         asset_path('bgm', '107 - Foot Race.mp3')
+    )
+    result_music = load_music(
+        asset_path('bgm', '120 - New Year\'s Countdown (5 Minutes).mp3')
     )
 
     # 커튼 이미지
