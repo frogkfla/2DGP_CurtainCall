@@ -1825,10 +1825,10 @@ def draw_final_score():
 
     if final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION:
         final_result_font.draw(
-            960, 652, '최종 스코어', (239, 205, 145)
+            930, 652, '최종 스코어', (239, 205, 145)
         )
         final_result_total_font.draw(
-            960, 560,
+            930, 560,
             f'{game_ui.total_stars} / 12',
             (255, 218, 142)
         )
