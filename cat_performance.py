@@ -175,7 +175,7 @@ class CatPerformance:
 
     def _draw_cat(
         self, x, backstage=False, frame=None, row=0,
-        width=None, feet_y=None
+        width=None, feet_y=None, source_top=None
     ):
         if frame is None:
             frame = self.cat_frame
@@ -183,19 +183,22 @@ class CatPerformance:
             width = self.CAT_WIDTH
         if feet_y is None:
             feet_y = self.CAT_FOOT_Y
+        if source_top is None:
+            source_top = self.CAT_SOURCE_TOP
         frame %= self.CAT_COLUMNS
         source_x0 = round(frame * self.cat_frame_width)
         source_x1 = round((frame + 1) * self.cat_frame_width)
+        source_height = self.CAT_SOURCE_BOTTOM - source_top
         source_y = round(
             self.cat_image.h
             - (row * self.cat_row_height + self.CAT_SOURCE_BOTTOM)
         )
         self.cat_image.clip_composite_draw(
             source_x0, source_y, source_x1 - source_x0,
-            self.cat_source_height, 0, 'h' if backstage else '', x,
-            feet_y + width * self.cat_source_height / self.cat_frame_width / 2,
+            source_height, 0, 'h' if backstage else '', x,
+            feet_y + width * source_height / self.cat_frame_width / 2,
             width,
-            width * self.cat_source_height / self.cat_frame_width
+            width * source_height / self.cat_frame_width
         )
 
     def _draw_item(self, kind, x, y, palette=False, frame_index=0):

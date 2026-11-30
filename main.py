@@ -1774,7 +1774,8 @@ def draw_curtain_call():
         frame=frame,
         row=1,
         width=130,
-        feet_y=DogPerformance.DOG_FLOOR_Y
+        feet_y=DogPerformance.DOG_FLOOR_Y,
+        source_top=15
     )
     draw_bear_sprite(
         frame, 2, 930,
