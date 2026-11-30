@@ -158,6 +158,7 @@ result_star_empty = None
 title_music = None
 tutorial_music = None
 preparation_music = None
+performance_music = None
 result_music = None
 active_music = None
 bear_is_jumping = False
@@ -673,6 +674,12 @@ def update(dt):
     preparation_music_states = (
         CHAPTER1_PREP, SEAL_PREP, CAT_PREP, BEAR_PREP
     )
+    performance_music_states = (
+        DOG_OPENING, DOG_PLAY, DOG_READY,
+        SEAL_OPENING, SEAL_PLAY, SEAL_CLOSING,
+        CAT_OPENING, CAT_READY, CAT_CLOSING,
+        BEAR_OPENING, BEAR_PLAY, BEAR_FINISH, BEAR_RESULT, BEAR_CLOSING
+    )
     result_music_states = (FINAL_SCORE, CURTAIN_CALL)
     if game_state == TITLE:
         wanted_music = title_music
@@ -680,6 +687,8 @@ def update(dt):
         wanted_music = tutorial_music
     elif game_state in preparation_music_states:
         wanted_music = preparation_music
+    elif game_state in performance_music_states:
+        wanted_music = performance_music
     elif game_state in result_music_states:
         wanted_music = result_music
     else:
@@ -2116,7 +2125,7 @@ def main():
     global control_dialogue_font
     global final_result_font, final_result_detail_font, final_result_total_font
     global result_star_fill, result_star_empty
-    global title_music, tutorial_music, preparation_music
+    global title_music, tutorial_music, preparation_music, performance_music
     global result_music, active_music
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
@@ -2150,6 +2159,9 @@ def main():
     )
     preparation_music = load_music(
         asset_path('bgm', '107 - Foot Race.mp3')
+    )
+    performance_music = load_music(
+        asset_path('bgm', '099 - Happy New Year!.mp3')
     )
     result_music = load_music(
         asset_path('bgm', '120 - New Year\'s Countdown (5 Minutes).mp3')
