@@ -665,11 +665,11 @@ def update(dt):
     global active_music
 
     tutorial_music_states = (
-        READY, TUTORIAL, OPENING,
+        READY, TUTORIAL, TUTORIAL_PREP, OPENING,
         TUTORIAL_PLAY, CHAPTER1_INTRO
     )
     preparation_music_states = (
-        TUTORIAL_PREP, CHAPTER1_PREP, SEAL_PREP, CAT_PREP, BEAR_PREP
+        CHAPTER1_PREP, SEAL_PREP, CAT_PREP, BEAR_PREP
     )
     if game_state == TITLE:
         wanted_music = title_music
