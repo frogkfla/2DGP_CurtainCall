@@ -1707,6 +1707,17 @@ def performance_star_score(performance):
     return scores[performance]
 
 
+def final_score_comment():
+    total = game_ui.total_stars
+    if total >= 10:
+        return '최고야! 관객 모두\n기립박수 중이야!'
+    if total >= 7:
+        return '정말 멋졌어! 관객도\n신나게 즐겼어!'
+    if total >= 4:
+        return '잘 해냈어! 다음엔\n더 멋질 거야!'
+    return '조금 아쉬웠어도\n끝까지 해낸 게 멋져!'
+
+
 def draw_final_score():
     draw_background(play_open_image)
     curtain_left.draw(
@@ -1810,8 +1821,9 @@ def draw_final_score():
             f'{game_ui.total_stars} / 12',
             (104, 58, 39)
         )
-        final_result_detail_font.draw(
-            640, 68, 'ENTER : 커튼콜', (239, 205, 145)
+        draw_tutorial_control_bubble(
+            prompt=final_score_comment(),
+            hint='ENTER : 커튼콜'
         )
 
 
