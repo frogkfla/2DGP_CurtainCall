@@ -156,6 +156,7 @@ result_star_fill = None
 result_star_empty = None
 title_music = None
 tutorial_music = None
+preparation_music = None
 active_music = None
 bear_is_jumping = False
 bear_is_running = False
@@ -664,13 +665,18 @@ def update(dt):
     global active_music
 
     tutorial_music_states = (
-        READY, TUTORIAL, TUTORIAL_PREP, OPENING,
+        READY, TUTORIAL, OPENING,
         TUTORIAL_PLAY, CHAPTER1_INTRO
+    )
+    preparation_music_states = (
+        TUTORIAL_PREP, CHAPTER1_PREP, SEAL_PREP, CAT_PREP, BEAR_PREP
     )
     if game_state == TITLE:
         wanted_music = title_music
     elif game_state in tutorial_music_states:
         wanted_music = tutorial_music
+    elif game_state in preparation_music_states:
+        wanted_music = preparation_music
     else:
         wanted_music = None
 
@@ -2101,7 +2107,7 @@ def main():
     global control_dialogue_font
     global final_result_font, final_result_detail_font, final_result_total_font
     global result_star_fill, result_star_empty
-    global title_music, tutorial_music, active_music
+    global title_music, tutorial_music, preparation_music, active_music
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
@@ -2131,6 +2137,9 @@ def main():
     )
     tutorial_music = load_music(
         asset_path('bgm', '077 - 2 AM (Cherry).mp3')
+    )
+    preparation_music = load_music(
+        asset_path('bgm', '107 - Foot Race.mp3')
     )
 
     # 커튼 이미지
