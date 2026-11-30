@@ -70,6 +70,13 @@ GAME_OVER = 28
 FINAL_SCORE = 29
 CURTAIN_CALL = 30
 CURTAIN_CALL_OPEN_DURATION = 1.8
+FINAL_SCORE_FIRST_REVEAL_DELAY = 0.35
+FINAL_SCORE_REVEAL_INTERVAL = 0.9
+FINAL_SCORE_REVEAL_COUNT = 5
+FINAL_SCORE_REVEAL_DURATION = (
+    FINAL_SCORE_FIRST_REVEAL_DELAY
+    + FINAL_SCORE_REVEAL_INTERVAL * (FINAL_SCORE_REVEAL_COUNT - 1)
+)
 TUTORIAL_PLATFORM_SURFACE_OFFSET = 2
 GREETING_DURATION = 0.9
 
@@ -133,6 +140,10 @@ bear_spotlight_covered_elapsed = 0.0
 bear_spotlight_unlit_elapsed = 0.0
 bear_star_rating = 0
 curtain_call_elapsed = 0.0
+final_score_elapsed = 0.0
+final_score_spotlight = None
+final_result_font = None
+final_result_detail_font = None
 bear_is_jumping = False
 bear_is_running = False
 greeting_active = False
@@ -190,11 +201,12 @@ def performance_chapter(performance):
 
 def start_next_performance_prep():
     global game_state, performance_order, performance_order_index
-    global bear_preview_elapsed, curtain_call_elapsed
+    global bear_preview_elapsed, curtain_call_elapsed, final_score_elapsed
     global dog_performance, seal_performance, cat_performance
 
     if performance_order_index >= len(performance_order):
         curtain_call_elapsed = 0.0
+        final_score_elapsed = 0.0
         game_state = FINAL_SCORE
         return
 
@@ -226,6 +238,7 @@ def restart_campaign():
     global return_button_hover, return_button_pressed
     global greeting_active, greeting_time, greeting_completed
     global performance_order, performance_order_index
+    global final_score_elapsed
 
     game_ui.reset()
     performance_order = ['dog', 'seal', 'cat', 'bear']
@@ -263,6 +276,7 @@ def restart_campaign():
     greeting_active = False
     greeting_time = 0.0
     greeting_completed = False
+    final_score_elapsed = 0.0
     game_state = TITLE
 
 
@@ -301,6 +315,7 @@ def handle_events():
     global bear_closing_elapsed
     global performance_order, performance_order_index
     global curtain_call_elapsed
+    global final_score_elapsed
     global return_button_hover, return_button_pressed
 
     for event in get_events():
@@ -351,6 +366,7 @@ def handle_events():
                     performance_order = ['dog', 'seal', 'cat', 'bear']
                 performance_order_index = len(performance_order)
                 curtain_call_elapsed = 0.0
+                final_score_elapsed = 0.0
                 game_state = FINAL_SCORE
                 continue
 
@@ -480,7 +496,10 @@ def handle_events():
                     restart_campaign()
 
             elif game_state == FINAL_SCORE:
-                if event.key in (SDLK_RETURN, SDLK_KP_ENTER):
+                if (
+                    event.key in (SDLK_RETURN, SDLK_KP_ENTER)
+                    and final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION
+                ):
                     curtain_call_elapsed = 0.0
                     game_state = CURTAIN_CALL
 
@@ -627,6 +646,7 @@ def update(dt):
     global bear_spotlight_covered_elapsed, bear_spotlight_unlit_elapsed
     global bear_star_rating
     global curtain_call_elapsed
+    global final_score_elapsed
     global greeting_active, greeting_time, greeting_completed
 
     game_ui.update(dt)
@@ -813,6 +833,9 @@ def update(dt):
         # 이 시계로 커튼 진행과 동물 애니메이션을 함께 계산하므로
         # 안내 문구가 나온 뒤에도 계속 흘러야 캐릭터가 멈추지 않는다.
         curtain_call_elapsed += dt
+
+    elif game_state == FINAL_SCORE:
+        final_score_elapsed += dt
 
     elif game_state == INTERMISSION:
         intermission_time += dt
@@ -1698,14 +1721,7 @@ def draw_final_score():
         SCREEN_WIDTH,
         SCREEN_HEIGHT
     )
-
-    game_ui.title_image.draw(640, 590, 440, 130)
-    game_ui.font.draw(640, 603, '오늘의 공연 결산', (104, 58, 39))
-    game_ui.gauge_font.draw(
-        640, 535,
-        f'최종 별점  {game_ui.total_stars} / 12',
-        (104, 58, 39)
-    )
+    draw_bear_stage_darkness()
 
     labels = {
         'dog': '강아지의 후프 점프',
@@ -1713,19 +1729,90 @@ def draw_final_score():
         'cat': '고양이의 접시 돌리기',
         'bear': '곰의 스포트라이트',
     }
-    for order_index, performance in enumerate(performance_order):
-        y = 465 - order_index * 42
-        result = performance_star_score(performance)
-        game_ui.gauge_font.draw(
-            640, y,
-            f'{order_index + 1}장  {labels[performance]}   {result} / 3',
-            (104, 58, 39)
+
+    elapsed_after_intro = final_score_elapsed - FINAL_SCORE_FIRST_REVEAL_DELAY
+    if elapsed_after_intro >= 0:
+        reveal_step = int(elapsed_after_intro / FINAL_SCORE_REVEAL_INTERVAL)
+        current_spotlight = min(reveal_step, FINAL_SCORE_REVEAL_COUNT - 1)
+        revealed_performances = min(reveal_step + 1, len(performance_order))
+    else:
+        current_spotlight = None
+        revealed_performances = 0
+
+    row_y_positions = (548, 448, 348, 248)
+    if current_spotlight is not None and current_spotlight < 4:
+        pulse = min(
+            max(elapsed_after_intro % FINAL_SCORE_REVEAL_INTERVAL, 0.0) / 0.22,
+            1.0
+        )
+        light_width = 500 + 70 * (1.0 - pulse)
+        light_height = 118 + 22 * (1.0 - pulse)
+        final_score_spotlight.clip_draw(
+            0, 0,
+            round(final_score_spotlight.w / 2),
+            final_score_spotlight.h,
+            320,
+            row_y_positions[current_spotlight],
+            light_width,
+            light_height
+        )
+    elif current_spotlight == 4:
+        pulse = min(
+            max(elapsed_after_intro % FINAL_SCORE_REVEAL_INTERVAL, 0.0) / 0.3,
+            1.0
+        )
+        light_size = 370 + 60 * (1.0 - pulse)
+        final_score_spotlight.clip_draw(
+            0, 0,
+            round(final_score_spotlight.w / 2),
+            final_score_spotlight.h,
+            970,
+            382,
+            light_size,
+            light_size
         )
 
-    draw_tutorial_control_bubble(
-        prompt='네 공연이 모두 끝났어! 멋진 무대였어!',
-        hint='ENTER : 커튼콜'
+    final_result_font.draw(
+        320, 636, '공연별 별점', (239, 205, 145)
     )
+
+    for order_index, performance in enumerate(
+        performance_order[:revealed_performances]
+    ):
+        y = row_y_positions[order_index]
+        result = performance_star_score(performance)
+        color = (
+            (104, 58, 39)
+            if current_spotlight == order_index
+            else (235, 207, 163)
+        )
+        final_result_detail_font.draw(
+            320, y + 17,
+            f'{order_index + 1}장  {labels[performance]}',
+            color
+        )
+        for star_index in range(3):
+            star_image = (
+                game_ui.star_fill if star_index < result
+                else game_ui.star_empty
+            )
+            star_image.draw(282 + star_index * 34, y - 20, 25, 25)
+        final_result_detail_font.draw(
+            390, y - 20, f'{result} / 3', color
+        )
+
+    if final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION:
+        final_result_font.draw(
+            970, 426, '최종 스코어', (104, 58, 39)
+        )
+        final_result_font.draw(
+            970, 365,
+            f'{game_ui.total_stars} / 12',
+            (104, 58, 39)
+        )
+        final_result_detail_font.draw(
+            640, 68, 'ENTER : 커튼콜', (239, 205, 145)
+        )
 
 
 def draw_curtain_call():
@@ -1954,6 +2041,8 @@ def main():
     global dog_performance, seal_performance, cat_performance
     global guide_font
     global control_dialogue_font
+    global final_score_spotlight, final_result_font
+    global final_result_detail_font
     global mouse_ui_image, control_dialogue_image
     global tutorial_end_dialogue, dog_prep_dialogue, seal_prep_dialogue
     global cat_prep_dialogue
@@ -1998,6 +2087,9 @@ def main():
     title_return_button_pressed = load_image(
         asset_path('ui', 'title_return_button_pressed.png')
     )
+    final_score_spotlight = load_image(
+        asset_path('props', 'light_1.png')
+    )
 
     mouse_ui_image = load_image(
         asset_path('ui', 'mouse_ui.png')
@@ -2031,6 +2123,20 @@ def main():
             'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
         ),
         24
+    )
+    final_result_font = load_font(
+        os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
+        ),
+        24
+    )
+    final_result_detail_font = load_font(
+        os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
+        ),
+        17
     )
 
     # 게임 객체 생성
