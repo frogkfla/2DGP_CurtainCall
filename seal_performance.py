@@ -211,7 +211,8 @@ class SealPerformance:
         )
 
     def _draw_seal(
-        self, x=None, backstage=False, row_name='idle', floor_y=None
+        self, x=None, backstage=False, row_name='idle', floor_y=None,
+        width=None
     ):
         row_top, row_bottom = self.seal_rows[row_name]
         source_y = self.seal_image.h - row_bottom
@@ -224,7 +225,9 @@ class SealPerformance:
         # 좌우 반전 시 원본 왼쪽 경계가 화면 오른쪽이 된다.
         # 이 경계만 안쪽으로 옮겨 이웃 프레임을 제외하고 반대쪽 끝은 보존한다.
         source_x1 = round((frame + 1) * self.seal_frame_width)
-        draw_height = self.SEAL_WIDTH * source_height / self.seal_frame_width
+        if width is None:
+            width = self.SEAL_WIDTH
+        draw_height = width * source_height / self.seal_frame_width
         if x is None:
             x = self.seal_x
         if floor_y is None:
@@ -240,7 +243,7 @@ class SealPerformance:
             flip,
             x,
             floor_y + draw_height / 2,
-            self.SEAL_WIDTH,
+            width,
             draw_height
         )
 

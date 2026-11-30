@@ -472,7 +472,9 @@ class DogPerformance:
             draw_height
         )
 
-    def _draw_dog(self, x=None, facing_left=False):
+    def _draw_dog(
+        self, x=None, facing_left=False, width=None, height=None, feet_y=None
+    ):
         # clip_draw 원점은 이미지 하단이므로 실제 행 범위를 아래쪽 좌표로 바꾼다.
         standing = self.phase in ('placing', 'opening', 'ready')
         visual_row = (
@@ -481,6 +483,12 @@ class DogPerformance:
         )
         if x is None:
             x = self.dog_x
+        if width is None:
+            width = self.DOG_WIDTH
+        if height is None:
+            height = self.DOG_HEIGHT
+        if feet_y is None:
+            feet_y = self.DOG_FLOOR_Y
         source_x0 = round(self.frame_index * self.frame_width)
         source_x1 = round((self.frame_index + 1) * self.frame_width)
         row_top = self.sprite_row_top[visual_row]
@@ -496,9 +504,9 @@ class DogPerformance:
             0,
             'h' if facing_left else '',
             x,
-            self.DOG_FLOOR_Y + self.jump_offset + self.DOG_HEIGHT / 2 - 2,
-            self.DOG_WIDTH,
-            self.DOG_HEIGHT
+            feet_y + self.jump_offset + height / 2 - 2,
+            width,
+            height
         )
 
     def draw_opening(self):

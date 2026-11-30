@@ -173,9 +173,16 @@ class CatPerformance:
         y = self.PLATE_PALETTE_Y if kind == 'plate' else self.STICK_PALETTE_Y
         return x + index * self.PALETTE_SPACING, y
 
-    def _draw_cat(self, x, backstage=False, frame=None, row=0):
+    def _draw_cat(
+        self, x, backstage=False, frame=None, row=0,
+        width=None, feet_y=None
+    ):
         if frame is None:
             frame = self.cat_frame
+        if width is None:
+            width = self.CAT_WIDTH
+        if feet_y is None:
+            feet_y = self.CAT_FOOT_Y
         frame %= self.CAT_COLUMNS
         source_x0 = round(frame * self.cat_frame_width)
         source_x1 = round((frame + 1) * self.cat_frame_width)
@@ -186,7 +193,9 @@ class CatPerformance:
         self.cat_image.clip_composite_draw(
             source_x0, source_y, source_x1 - source_x0,
             self.cat_source_height, 0, 'h' if backstage else '', x,
-            self.CAT_FOOT_Y + self.cat_height / 2, self.CAT_WIDTH, self.cat_height
+            feet_y + width * self.cat_source_height / self.cat_frame_width / 2,
+            width,
+            width * self.cat_source_height / self.cat_frame_width
         )
 
     def _draw_item(self, kind, x, y, palette=False, frame_index=0):
