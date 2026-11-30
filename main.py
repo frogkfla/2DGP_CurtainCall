@@ -1730,7 +1730,7 @@ def final_score_comment():
 
 def draw_final_score_comment_bubble():
     bubble_x = 1028
-    bubble_y = 115
+    bubble_y = 250
     control_dialogue_image.clip_composite_draw(
         0, 0,
         control_dialogue_image.w,
@@ -1743,11 +1743,11 @@ def draw_final_score_comment_bubble():
         mouse_ui_image.w,
         mouse_ui_image.h,
         0, 'h',
-        1205, 72, 120, 80
+        1205, bubble_y - 43, 120, 80
     )
 
     lines = wrap_control_prompt(final_score_comment())
-    first_line_y = 123 + (len(lines) - 1) * 9
+    first_line_y = bubble_y + 8 + (len(lines) - 1) * 9
     for line_index, text_line in enumerate(lines):
         control_dialogue_font.draw(
             bubble_x - 108,
@@ -1756,7 +1756,7 @@ def draw_final_score_comment_bubble():
             (104, 58, 39)
         )
     tutorial_end_dialogue.hint_font.draw(
-        1030, 96, 'ENTER : 커튼콜', (125, 85, 60)
+        1030, bubble_y - 19, 'ENTER : 커튼콜', (125, 85, 60)
     )
 
 
@@ -1845,13 +1845,11 @@ def draw_final_score():
                 if star_index < game_ui.total_stars
                 else result_star_empty
             )
-            star_column = star_index % 6
-            star_row = star_index // 6
             star_image.draw(
-                835 + star_column * 50,
-                470 - star_row * 54,
-                34,
-                34
+                690 + star_index * 49,
+                430,
+                36,
+                36
             )
         if final_score_elapsed >= FINAL_SCORE_COMPLETE_DURATION:
             draw_final_score_comment_bubble()
