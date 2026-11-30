@@ -81,6 +81,7 @@ FINAL_SCORE_TOTAL_STAR_COUNT = 12
 FINAL_SCORE_TOTAL_STAR_INTERVAL = 0.12
 FINAL_SCORE_COMMENT_DELAY = 0.3
 TUTORIAL_MUSIC_START_SECONDS = 4.0
+PERFORMANCE_MUSIC_START_SECONDS = 12.0
 FINAL_SCORE_COMPLETE_DURATION = (
     FINAL_SCORE_REVEAL_DURATION
     + FINAL_SCORE_TOTAL_STAR_INTERVAL * (FINAL_SCORE_TOTAL_STAR_COUNT - 1)
@@ -702,10 +703,14 @@ def update(dt):
             active_music.repeat_play()
             if active_music is tutorial_music:
                 pico2d.Mix_SetMusicPosition(TUTORIAL_MUSIC_START_SECONDS)
+            elif active_music is performance_music:
+                pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
     elif active_music is not None and not pico2d.Mix_PlayingMusic():
         active_music.repeat_play()
         if active_music is tutorial_music:
             pico2d.Mix_SetMusicPosition(TUTORIAL_MUSIC_START_SECONDS)
+        elif active_music is performance_music:
+            pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
 
     game_ui.update(dt)
 
