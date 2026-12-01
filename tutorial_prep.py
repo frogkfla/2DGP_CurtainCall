@@ -55,7 +55,7 @@ class TutorialPrep:
         )
 
     def handle_event(self, event):
-        if self.completed:
+        if self.completed or self.preparation_dialogue.line_index < 2:
             return
 
         if event.type == SDL_MOUSEBUTTONDOWN:
@@ -94,6 +94,9 @@ class TutorialPrep:
             self.preparation_dialogue.update(dt)
 
     def draw(self):
+        if self.preparation_dialogue.line_index < 2:
+            return
+
         self.image.draw(
             self.prop_x,
             self.prop_y,
