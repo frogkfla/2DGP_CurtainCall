@@ -117,6 +117,8 @@ curtain_open_sound = None
 curtain_close_sound = None
 dog_jump_sound = None
 seal_launch_sound = None
+seal_flight_sound = None
+seal_flight_channel = -1
 curtain_sound_state = None
 settings_panel = None
 settings_bar = None
@@ -370,6 +372,7 @@ def handle_events():
     global curtain_call_elapsed
     global final_score_elapsed
     global return_button_hover, return_button_pressed
+    global seal_flight_channel
     global settings_open, settings_hover, settings_pressed
     global settings_close_hover, settings_close_pressed, settings_drag
     global music_volume, effects_volume
@@ -671,6 +674,7 @@ def handle_events():
             else:
                 if seal_performance.handle_performance_event(event):
                     seal_launch_sound.play()
+                    seal_flight_channel = pico2d.Mix_PlayChannel(-1, seal_flight_sound.wav, -1)
             continue
 
         if game_state == CURTAIN_CALL:
@@ -773,6 +777,7 @@ def update(dt):
     global greeting_active, greeting_time, greeting_completed
     global active_music
     global curtain_sound_state
+    global seal_flight_channel
 
     tutorial_music_states = (
         READY, TUTORIAL, TUTORIAL_PREP, OPENING,
@@ -822,6 +827,17 @@ def update(dt):
             pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
 
     game_ui.update(dt)
+    flying = game_state == SEAL_PLAY and seal_performance.phase == 'flying'
+    if not flying and seal_flight_channel >= 0:
+        pico2d.Mix_HaltChannel(seal_flight_channel)
+        seal_flight_channel = -1
+    elif flying and settings_open and seal_flight_channel >= 0:
+        pico2d.Mix_Pause(seal_flight_channel)
+    elif flying and not settings_open:
+        if seal_flight_channel < 0:
+            seal_flight_channel = pico2d.Mix_PlayChannel(-1, seal_flight_sound.wav, -1)
+        else:
+            pico2d.Mix_Resume(seal_flight_channel)
     if settings_open:
         return
     if game_state != curtain_sound_state:
@@ -2424,7 +2440,7 @@ def main():
     global flower_image, confetti_image
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
-    global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound
+    global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2450,6 +2466,8 @@ def main():
     curtain_close_sound = load_wav(asset_path('bgm', '30927557-005_showercurtain_close_medium-124281.mp3'))
     dog_jump_sound = load_wav(asset_path('bgm', 'freesound_gamestudio-bar-increase-cartoon-funny-jump-384919.mp3'))
     seal_launch_sound = load_wav(asset_path('bgm', 'floraphonic-near-miss-swing-whoosh-7-233431.mp3'))
+    seal_flight_sound = load_wav(asset_path('bgm', 'voicebosch-falling-whistle-cartoon-180579.mp3'))
+    seal_flight_sound.set_volume(48)
     curtain_open_sound.set_volume(36)
     curtain_close_sound.set_volume(36)
     settings_panel = load_image(asset_path('ui', 'sound_ui.png'))
