@@ -1802,29 +1802,28 @@ def draw_bear_closing():
 
 
 def draw_game_over():
-    draw_background(ready_image)
-    game_ui.title_image.draw(
-        game_ui.title_x,
-        game_ui.title_y,
-        game_ui.title_width,
-        game_ui.title_height
+    draw_background(play_image)
+    curtain_left.draw(
+        SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT
     )
-    game_ui.font.draw(
-        game_ui.title_x - 68,
-        game_ui.title_y - 5,
-        'GAME OVER',
-        (104, 58, 39)
+    curtain_right.draw(
+        SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + RIGHT_CURTAIN_Y_OFFSET,
+        SCREEN_WIDTH, SCREEN_HEIGHT
+    )
+    draw_bear_stage_darkness()
+    final_result_total_font.draw(528, 485, '공연 종료', (255, 218, 150))
+    final_result_font.draw(
+        450, 420, '관객들이 지루해 공연장을 떠났어.', (255, 227, 185)
+    )
+    final_result_font.draw(
+        548, 365, f'누적 별점  {game_ui.total_stars}개', (255, 218, 150)
+    )
+    final_result_detail_font.draw(
+        515, 295, 'ENTER : 처음부터 다시 시작', (255, 227, 185)
     )
     game_ui.draw_gauge()
-    game_ui.draw_stars()
-    control_dialogue_font.draw(
-        SCREEN_WIDTH / 2,
-        405,
-        f'누적 별점: {game_ui.total_stars}개',
-        (104, 58, 39)
-    )
     draw_tutorial_control_bubble(
-        prompt='관객들이 지루해 공연을 떠났어!',
+        prompt='괜찮아! 다시 공연을\n준비해 보자!',
         hint='ENTER : 처음부터'
     )
 
