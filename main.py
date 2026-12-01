@@ -103,6 +103,19 @@ play_open_image = None
 audience_image = None
 AUDIENCE_ORDER = (8, 3, 13, 0, 10, 5, 15, 2, 11, 6, 16, 4, 12, 1, 14, 7, 9)
 audience_opacity = [1.0] * len(AUDIENCE_ORDER)
+settings_open = False
+settings_hover = False
+settings_pressed = False
+settings_close_hover = False
+settings_close_pressed = False
+settings_drag = None
+music_volume = 0.7
+effects_volume = 0.7
+settings_panel = None
+settings_bar = None
+settings_close_image = None
+settings_font = None
+settings_heading_font = None
 
 curtain_left = None
 curtain_right = None
@@ -340,6 +353,9 @@ def handle_events():
     global curtain_call_elapsed
     global final_score_elapsed
     global return_button_hover, return_button_pressed
+    global settings_open, settings_hover, settings_pressed
+    global settings_close_hover, settings_close_pressed, settings_drag
+    global music_volume, effects_volume
 
     for event in get_events():
 
@@ -356,6 +372,51 @@ def handle_events():
         if event.type == SDL_QUIT:
             running = False
             continue
+
+        if settings_open:
+            if event.type == SDL_KEYDOWN and event.key in (SDLK_ESCAPE, SDLK_s):
+                settings_open = False
+                settings_drag = None
+            elif event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP):
+                x, y = event.x, SCREEN_HEIGHT - event.y
+                settings_close_hover = 540 <= x <= 740 and 145 <= y <= 205
+                if event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
+                    settings_close_pressed = settings_close_hover
+                    if 630 <= x <= 900:
+                        if 395 <= y <= 445:
+                            settings_drag = 'music'
+                        elif 290 <= y <= 340:
+                            settings_drag = 'effects'
+                if settings_drag and event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN):
+                    value = max(0.0, min(1.0, (x - 645) / 240))
+                    if settings_drag == 'music':
+                        music_volume = value
+                        pico2d.Mix_VolumeMusic(round(value * 128))
+                    else:
+                        effects_volume = value
+                        pico2d.Mix_Volume(-1, round(value * 128))
+                if event.type == SDL_MOUSEBUTTONUP and event.button == SDL_BUTTON_LEFT:
+                    if settings_close_pressed and settings_close_hover:
+                        settings_open = False
+                    settings_close_pressed = False
+                    settings_drag = None
+            continue
+
+        if event.type == SDL_KEYDOWN and event.key == SDLK_s:
+            settings_open = True
+            continue
+
+        if game_state == TITLE and event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP):
+            x, y = event.x, SCREEN_HEIGHT - event.y
+            settings_hover = 1010 <= x <= 1190 and 45 <= y <= 105
+            if event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
+                settings_pressed = settings_hover
+            elif event.type == SDL_MOUSEBUTTONUP and event.button == SDL_BUTTON_LEFT:
+                if settings_pressed and settings_hover:
+                    settings_open = True
+                settings_pressed = False
+            if settings_hover or settings_pressed or settings_open:
+                continue
 
         if event.type == SDL_KEYDOWN:
 
@@ -720,6 +781,8 @@ def update(dt):
             pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
 
     game_ui.update(dt)
+    if settings_open:
+        return
     update_audience(dt)
 
     # 튜토리얼 준비부터 본 게임 종료까지 지루함 게이지가 계속 차오른다.
@@ -1035,6 +1098,26 @@ def draw_start_button():
 def draw_title():
     draw_background(title_image)
     draw_start_button()
+    draw_settings_button(1100, 75, settings_hover, settings_pressed, '환경 설정')
+
+
+def draw_settings_button(x, y, hover, pressed, label):
+    frame = 2 if pressed and hover else (1 if hover else 0)
+    settings_close_image.clip_draw(frame * 724, 240, 724, 220, x, y, 200, 60)
+    settings_font.draw(x - (38 if label == '환경 설정' else 20), y, label, (104, 58, 39))
+
+
+def draw_settings():
+    settings_panel.draw(640, 360, 820, 500)
+    settings_heading_font.draw(563, 510, '환경 설정', (104, 58, 39))
+    for label, y, volume in (('배경음악', 420, music_volume), ('효과음', 315, effects_volume)):
+        settings_font.draw(445, y, label, (104, 58, 39))
+        settings_bar.clip_draw(100, 480, 1970, 170, 765, y, 260, 24)
+        if volume > 0:
+            width = max(1, round(1830 * volume))
+            settings_bar.clip_draw(165, 302, width, 105, 645 + 120 * volume, y, 240 * volume, 15)
+        settings_bar.clip_draw(985, 35, 200, 205, 645 + 240 * volume, y, 30, 30)
+    draw_settings_button(640, 175, settings_close_hover, settings_close_pressed, '닫기')
 
 
 def draw_ready():
@@ -2177,6 +2260,8 @@ def draw():
     elif game_state == CURTAIN_CALL:
         draw_curtain_call()
 
+    if settings_open:
+        draw_settings()
     update_canvas()
 
 
@@ -2188,6 +2273,8 @@ def main():
     global running, game_state
     global title_image, ready_image, play_image, play_open_image
     global audience_image
+    global settings_panel, settings_bar, settings_close_image
+    global settings_font, settings_heading_font
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2209,6 +2296,13 @@ def main():
     global is_hover, is_pressed, opening_time
 
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
+    settings_panel = load_image(asset_path('ui', 'sound_ui.png'))
+    settings_bar = load_image(asset_path('ui', 'sound_bar.png'))
+    settings_close_image = load_image(asset_path('ui', 'close.png'))
+    settings_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 20)
+    settings_heading_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 32)
+    pico2d.Mix_VolumeMusic(round(music_volume * 128))
+    pico2d.Mix_Volume(-1, round(effects_volume * 128))
 
     # 배경 이미지
     title_image = load_image(
