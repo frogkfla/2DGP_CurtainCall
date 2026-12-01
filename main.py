@@ -120,6 +120,8 @@ seal_launch_sound = None
 seal_flight_sound = None
 cat_plate_break_sound = None
 seal_flight_channel = -1
+bear_bicycle_sound = None
+bear_bicycle_channel = -1
 curtain_sound_state = None
 settings_panel = None
 settings_bar = None
@@ -779,6 +781,7 @@ def update(dt):
     global active_music
     global curtain_sound_state
     global seal_flight_channel
+    global bear_bicycle_channel
 
     tutorial_music_states = (
         READY, TUTORIAL, TUTORIAL_PREP, OPENING,
@@ -828,6 +831,17 @@ def update(dt):
             pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
 
     game_ui.update(dt)
+    bear_moving = game_state == BEAR_PLAY and (bear_is_running or bear_is_jumping)
+    if not bear_moving and bear_bicycle_channel >= 0:
+        pico2d.Mix_HaltChannel(bear_bicycle_channel)
+        bear_bicycle_channel = -1
+    elif bear_moving and settings_open and bear_bicycle_channel >= 0:
+        pico2d.Mix_Pause(bear_bicycle_channel)
+    elif bear_moving and not settings_open:
+        if bear_bicycle_channel < 0:
+            bear_bicycle_channel = pico2d.Mix_PlayChannel(-1, bear_bicycle_sound.wav, -1)
+        else:
+            pico2d.Mix_Resume(bear_bicycle_channel)
     flying = game_state == SEAL_PLAY and seal_performance.phase == 'flying'
     if not flying and seal_flight_channel >= 0:
         pico2d.Mix_HaltChannel(seal_flight_channel)
@@ -2447,6 +2461,7 @@ def main():
     global settings_font, settings_heading_font
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
     global cat_plate_break_sound
+    global bear_bicycle_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2474,6 +2489,7 @@ def main():
     seal_launch_sound = load_wav(asset_path('bgm', 'floraphonic-near-miss-swing-whoosh-7-233431.mp3'))
     seal_flight_sound = load_wav(asset_path('bgm', 'voicebosch-falling-whistle-cartoon-180579.mp3'))
     cat_plate_break_sound = load_wav(asset_path('bgm', 'dragon-studio-glass-breaking-386153.mp3'))
+    bear_bicycle_sound = load_wav(asset_path('bgm', 'bfcmusic-bicycle-wheel-sfx-1-304068.mp3'))
     seal_flight_sound.set_volume(48)
     curtain_open_sound.set_volume(36)
     curtain_close_sound.set_volume(36)
