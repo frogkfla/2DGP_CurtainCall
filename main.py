@@ -113,6 +113,9 @@ settings_close_pressed = False
 settings_drag = None
 music_volume = 0.7
 effects_volume = 0.7
+curtain_open_sound = None
+curtain_close_sound = None
+curtain_sound_state = None
 settings_panel = None
 settings_bar = None
 settings_close_image = None
@@ -765,6 +768,7 @@ def update(dt):
     global final_score_elapsed
     global greeting_active, greeting_time, greeting_completed
     global active_music
+    global curtain_sound_state
 
     tutorial_music_states = (
         READY, TUTORIAL, TUTORIAL_PREP, OPENING,
@@ -816,6 +820,12 @@ def update(dt):
     game_ui.update(dt)
     if settings_open:
         return
+    if game_state != curtain_sound_state:
+        if game_state in (OPENING, DOG_OPENING, SEAL_OPENING, CAT_OPENING, BEAR_OPENING, CURTAIN_CALL):
+            curtain_open_sound.play()
+        elif game_state in (INTERMISSION, SEAL_CLOSING, CAT_CLOSING, BEAR_CLOSING):
+            curtain_close_sound.play()
+        curtain_sound_state = game_state
     update_audience(dt)
 
     # 튜토리얼 준비부터 본 게임 종료까지 지루함 게이지가 계속 차오른다.
@@ -2410,6 +2420,7 @@ def main():
     global flower_image, confetti_image
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
+    global curtain_open_sound, curtain_close_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2431,6 +2442,10 @@ def main():
     global is_hover, is_pressed, opening_time
 
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
+    curtain_open_sound = load_wav(asset_path('bgm', '30927557-002_showercurtain_open_medium-124277.mp3'))
+    curtain_close_sound = load_wav(asset_path('bgm', '30927557-005_showercurtain_close_medium-124281.mp3'))
+    curtain_open_sound.set_volume(36)
+    curtain_close_sound.set_volume(36)
     settings_panel = load_image(asset_path('ui', 'sound_ui.png'))
     settings_bar = load_image(asset_path('ui', 'sound_bar.png'))
     settings_close_image = load_image(asset_path('ui', 'close.png'))
