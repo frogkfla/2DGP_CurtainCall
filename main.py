@@ -407,9 +407,10 @@ def handle_events():
             settings_open = True
             continue
 
-        if game_state == TITLE and event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP):
+        if event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP):
             x, y = event.x, SCREEN_HEIGHT - event.y
-            settings_hover = 1178 <= x <= 1242 and 43 <= y <= 107
+            icon_x, icon_y = settings_icon_position()
+            settings_hover = abs(x - icon_x) <= 32 and abs(y - icon_y) <= 32
             if event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
                 settings_pressed = settings_hover
             elif event.type == SDL_MOUSEBUTTONUP and event.button == SDL_BUTTON_LEFT:
@@ -1099,8 +1100,16 @@ def draw_start_button():
 def draw_title():
     draw_background(title_image)
     draw_start_button()
+
+
+def settings_icon_position():
+    return (1210, 75)
+
+
+def draw_settings_icon():
     size = 58 if settings_pressed and settings_hover else (70 if settings_hover else 64)
-    settings_icon.draw(1210, 75, size, size)
+    x, y = settings_icon_position()
+    settings_icon.draw(x, y, size, size)
 
 
 def draw_settings_button(x, y, hover, pressed, label):
@@ -2262,6 +2271,7 @@ def draw():
     elif game_state == CURTAIN_CALL:
         draw_curtain_call()
 
+    draw_settings_icon()
     if settings_open:
         draw_settings()
     update_canvas()
