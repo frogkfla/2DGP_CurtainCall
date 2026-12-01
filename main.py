@@ -123,7 +123,6 @@ cat_performance = None
 guide_font = None
 control_dialogue_font = None
 control_arrow_font = None
-control_punctuation_font = None
 mouse_ui_image = None
 control_dialogue_image = None
 tutorial_end_dialogue = None
@@ -1238,7 +1237,7 @@ def draw_tutorial_control_bubble(dialogue_to_show=None, prompt=None, hint=None):
 
 def draw_control_prompt_line(x, y, text_line):
     """기본 안내 폰트와 별도 기호 폰트를 한 줄에 섞어 그린다."""
-    special_symbols = '←↑→↓!！'
+    special_symbols = '←↑→↓'
     run = ''
     cursor_x = x
 
@@ -1258,17 +1257,10 @@ def draw_control_prompt_line(x, y, text_line):
         if char in special_symbols:
             draw_run(run)
             run = ''
-            if char in '!！':
-                cursor_x += 5
-            symbol_font = (
-                control_punctuation_font
-                if char in '!！'
-                else control_arrow_font
-            )
-            symbol_font.draw(
+            control_arrow_font.draw(
                 cursor_x, y, char, (104, 58, 39)
             )
-            cursor_x += 16 if char != '!' else 9
+            cursor_x += 16
         else:
             run += char
     draw_run(run)
@@ -2170,7 +2162,6 @@ def main():
     global guide_font
     global control_dialogue_font
     global control_arrow_font
-    global control_punctuation_font
     global final_result_font, final_result_detail_font, final_result_total_font
     global result_star_fill, result_star_empty
     global title_music, tutorial_music, preparation_music, performance_music
@@ -2265,13 +2256,6 @@ def main():
     )
     control_arrow_font = load_font(
         'C:/Windows/Fonts/seguisym.ttf',
-        16
-    )
-    control_punctuation_font = load_font(
-        os.path.join(
-            os.path.dirname(os.path.abspath(__file__)),
-            'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF R.ttf'
-        ),
         16
     )
     return_button_font = load_font(
