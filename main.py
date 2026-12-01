@@ -168,6 +168,9 @@ bear_spotlight_covered_elapsed = 0.0
 bear_spotlight_unlit_elapsed = 0.0
 bear_star_rating = 0
 curtain_call_elapsed = 0.0
+curtain_call_flowers = []
+curtain_call_flower_timer = 0.0
+flower_image = None
 final_score_elapsed = 0.0
 final_result_font = None
 final_result_detail_font = None
@@ -732,6 +735,7 @@ def update(dt):
     global bear_spotlight_covered_elapsed, bear_spotlight_unlit_elapsed
     global bear_star_rating
     global curtain_call_elapsed
+    global curtain_call_flower_timer
     global final_score_elapsed
     global greeting_active, greeting_time, greeting_completed
     global active_music
@@ -966,6 +970,10 @@ def update(dt):
 
     elif game_state == CURTAIN_CALL:
         mouse.update()
+        if curtain_call_elapsed == 0:
+            curtain_call_flowers.clear()
+            curtain_call_flower_timer = 0.0
+        update_curtain_call_flowers(dt)
         # 이 시계로 커튼 진행과 동물 애니메이션을 함께 계산하므로
         # 안내 문구가 나온 뒤에도 계속 흘러야 캐릭터가 멈추지 않는다.
         curtain_call_elapsed += dt
@@ -2120,6 +2128,8 @@ def draw_curtain_call():
         205, 205
     )
 
+    draw_curtain_call_flowers()
+
     progress = min(curtain_call_elapsed / CURTAIN_CALL_OPEN_DURATION, 1.0)
     move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(progress)
     curtain_left.draw(
@@ -2154,6 +2164,44 @@ def draw_curtain_call():
         '타이틀로 돌아가기',
         (104, 58, 39)
     )
+
+
+def update_curtain_call_flowers(dt):
+    global curtain_call_flower_timer
+    curtain_call_flower_timer -= dt
+    if curtain_call_flower_timer <= 0 and len(curtain_call_flowers) < 90:
+        start_x = random.uniform(90, 1190)
+        curtain_call_flowers.append({
+            'start_x': start_x,
+            'end_x': max(90, min(1190, start_x + random.uniform(-140, 140))),
+            'end_y': random.uniform(120, 210),
+            'duration': random.uniform(1.0, 1.6),
+            'elapsed': 0.0,
+            'kind': random.randrange(6),
+            'angle': random.uniform(-math.pi, math.pi),
+            'spin': random.uniform(-5, 5),
+            'size': random.uniform(32, 42),
+        })
+        curtain_call_flower_timer = random.uniform(0.2, 0.5)
+    for flower in curtain_call_flowers:
+        flower['elapsed'] = min(flower['duration'], flower['elapsed'] + dt)
+
+
+def draw_curtain_call_flowers():
+    frame_width = flower_image.w // 3
+    frame_height = flower_image.h // 2
+    for flower in sorted(curtain_call_flowers, key=lambda item: -item['end_y']):
+        progress = flower['elapsed'] / flower['duration']
+        x = flower['start_x'] + (flower['end_x'] - flower['start_x']) * progress
+        y = 40 + (flower['end_y'] - 40) * progress + math.sin(math.pi * progress) * 190
+        angle = flower['angle'] + flower['spin'] * flower['elapsed']
+        kind = flower['kind']
+        flower_image.clip_composite_draw(
+            (kind % 3) * frame_width,
+            (1 - kind // 3) * frame_height,
+            frame_width, frame_height, angle, '', x, y,
+            flower['size'], flower['size']
+        )
 
 
 def spotlight_overlaps_bear():
@@ -2292,6 +2340,7 @@ def main():
     global running, game_state
     global title_image, ready_image, play_image, play_open_image
     global audience_image
+    global flower_image
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
     global curtain_left, curtain_right
@@ -2341,6 +2390,7 @@ def main():
         asset_path('background', 'stage_no_people.png')
     )
     audience_image = load_image(asset_path('background', 'people.png'))
+    flower_image = load_image(asset_path('props', 'flower.png'))
     title_music = load_music(
         asset_path('bgm', '102 - New Year\'s Day.mp3')
     )
