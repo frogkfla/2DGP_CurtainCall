@@ -127,6 +127,7 @@ bear_jump_half_duration_ms = 500
 bear_bicycle_channel = -1
 curtain_call_applause = None
 final_star_sound = None
+performance_result_sound = None
 curtain_call_applause_channel = -1
 curtain_sound_state = None
 settings_panel = None
@@ -1088,6 +1089,10 @@ def update(dt):
     elif game_state == FINAL_SCORE:
         previous_elapsed = final_score_elapsed
         final_score_elapsed += dt
+        for index in range(len(performance_order)):
+            reveal_time = FINAL_SCORE_FIRST_REVEAL_DELAY + index * FINAL_SCORE_REVEAL_INTERVAL
+            if previous_elapsed < reveal_time <= final_score_elapsed:
+                performance_result_sound.play()
         for index in range(FINAL_SCORE_TOTAL_STAR_COUNT):
             reveal_time = FINAL_SCORE_REVEAL_DURATION + index * FINAL_SCORE_TOTAL_STAR_INTERVAL
             if previous_elapsed < reveal_time <= final_score_elapsed:
@@ -2485,7 +2490,7 @@ def main():
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
     global cat_plate_break_sound
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
-    global curtain_call_applause, final_star_sound
+    global curtain_call_applause, final_star_sound, performance_result_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2518,6 +2523,7 @@ def main():
     curtain_call_applause = load_wav(asset_path('bgm', 'freesound_community-applause-small-audience-97257.mp3'))
     final_star_sound = load_wav(asset_path('bgm', 'benkirb-shine-5-268908.mp3'))
     final_star_sound.set_volume(48)
+    performance_result_sound = load_wav(asset_path('bgm', 'benkirb-shine-1-268902.mp3'))
     bear_jump_sound.set_volume(64)
     audio_frequency = ctypes.c_int()
     audio_format = ctypes.c_uint16()
