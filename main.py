@@ -136,6 +136,8 @@ prop_drag_sound = None
 game_over_sound = None
 performance_finish_sound = None
 performance_failure_sound = None
+dialogue_page_sound = None
+dialogue_page_source = None
 prop_drag_channel = -1
 curtain_call_applause_channel = -1
 curtain_sound_state = None
@@ -376,6 +378,13 @@ def is_mouse_on_title_return_button(x, y):
 # 이벤트 처리
 # --------------------------------------------------
 
+def advance_dialogue(dialogue_object):
+    previous_line = dialogue_object.line_index
+    dialogue_object.next()
+    if dialogue_object.line_index != previous_line:
+        dialogue_page_sound.play()
+
+
 def handle_events():
     global running, game_state
     global is_hover, is_pressed, opening_time, intermission_time
@@ -500,7 +509,7 @@ def handle_events():
             if game_state == READY:
 
                 if event.key == SDLK_SPACE:
-                    dialogue.next()
+                    advance_dialogue(dialogue)
 
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if dialogue.finished:
@@ -510,16 +519,16 @@ def handle_events():
             elif game_state == TUTORIAL:
 
                 if event.key == SDLK_SPACE:
-                    tutorial.next()
+                    advance_dialogue(tutorial.dialogue)
 
             # 튜토리얼 공연 준비
             elif game_state == TUTORIAL_PREP:
 
                 if event.key == SDLK_SPACE:
                     if not tutorial_prep.preparation_dialogue.finished:
-                        tutorial_prep.preparation_dialogue.next()
+                        advance_dialogue(tutorial_prep.preparation_dialogue)
                     elif tutorial_prep.completed:
-                        tutorial_prep.complete_dialogue.next()
+                        advance_dialogue(tutorial_prep.complete_dialogue)
                 elif (
                     tutorial_prep.completed
                     and tutorial_prep.preparation_dialogue.finished
@@ -533,7 +542,7 @@ def handle_events():
             elif game_state == TUTORIAL_PLAY:
                 if greeting_completed:
                     if event.key == SDLK_SPACE:
-                        tutorial_end_dialogue.next()
+                        advance_dialogue(tutorial_end_dialogue)
                     elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                         if tutorial_end_dialogue.finished:
                             tutorial_end_dialogue.lines = [
@@ -553,7 +562,7 @@ def handle_events():
 
             elif game_state == CHAPTER1_INTRO:
                 if event.key == SDLK_SPACE:
-                    tutorial_end_dialogue.next()
+                    advance_dialogue(tutorial_end_dialogue)
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if tutorial_end_dialogue.finished:
                         # 본 게임은 튜토리얼 보상과 분리해 게이지 0%로 시작한다.
@@ -567,7 +576,7 @@ def handle_events():
 
             elif game_state == CHAPTER1_PREP:
                 if event.key == SDLK_SPACE:
-                    dog_prep_dialogue.next()
+                    advance_dialogue(dog_prep_dialogue)
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if dog_prep_dialogue.finished:
                         if dog_performance.handle_preparation_event(event):
@@ -582,7 +591,7 @@ def handle_events():
 
             elif game_state == SEAL_PREP:
                 if event.key == SDLK_SPACE:
-                    seal_prep_dialogue.next()
+                    advance_dialogue(seal_prep_dialogue)
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if seal_prep_dialogue.finished:
                         if seal_performance.handle_preparation_event(event):
@@ -592,7 +601,7 @@ def handle_events():
 
             elif game_state == CAT_PREP:
                 if event.key == SDLK_SPACE:
-                    cat_prep_dialogue.next()
+                    advance_dialogue(cat_prep_dialogue)
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     if cat_prep_dialogue.finished:
                         if cat_performance.handle_preparation_event(event):
@@ -602,7 +611,7 @@ def handle_events():
 
             elif game_state == BEAR_PREP:
                 if event.key == SDLK_SPACE:
-                    bear_prep_dialogue.next()
+                    advance_dialogue(bear_prep_dialogue)
                 elif (
                     event.key in (SDLK_RETURN, SDLK_KP_ENTER)
                     and bear_prep_dialogue.finished
@@ -2553,7 +2562,7 @@ def main():
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
     global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
     global game_over_sound
-    global performance_finish_sound, performance_failure_sound
+    global performance_finish_sound, performance_failure_sound, dialogue_page_sound, dialogue_page_source
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2595,6 +2604,8 @@ def main():
     game_over_sound = load_wav(asset_path('bgm', 'universfield-marimba-game-over-250960.mp3'))
     performance_finish_sound = load_wav(asset_path('bgm', 'amazed-animal-crossing.mp3'))
     performance_failure_sound = load_wav(asset_path('bgm', 'chisper-8-bit-error-buzz-634755.mp3'))
+    dialogue_page_source = load_wav(asset_path('bgm', 'makigai_maimai-paper-245786.mp3'))
+    dialogue_page_sound = dialogue_page_source
     prop_drag_sound = prop_place_sound
     button_click_sound.set_volume(64)
     bear_jump_sound.set_volume(64)
@@ -2605,6 +2616,15 @@ def main():
         bytes_per_second = audio_frequency.value * audio_channels.value * (audio_format.value & 0xff) // 8
         if bytes_per_second:
             bear_jump_half_duration_ms = max(1, round(bear_jump_sound.wav.contents.alen * 500 / bytes_per_second))
+            page_chunk = dialogue_page_source.wav.contents
+            frame_bytes = audio_channels.value * (audio_format.value & 0xff) // 8
+            page_skip = round(audio_frequency.value * 0.38) * frame_bytes
+            if page_chunk.alen > page_skip:
+                page_start = ctypes.addressof(page_chunk.abuf.contents) + page_skip
+                page_samples = ctypes.cast(page_start, ctypes.POINTER(ctypes.c_uint8))
+                page_trimmed = pico2d.Mix_QuickLoad_RAW(page_samples, page_chunk.alen - page_skip)
+                if page_trimmed:
+                    dialogue_page_sound = pico2d.Wav(page_trimmed)
             chunk = prop_place_sound.wav.contents
             if chunk.alen > bytes_per_second:
                 start = ctypes.addressof(chunk.abuf.contents) + bytes_per_second
@@ -2613,6 +2633,7 @@ def main():
                 if trimmed:
                     prop_drag_sound = pico2d.Wav(trimmed)
     prop_drag_sound.set_volume(64)
+    dialogue_page_sound.set_volume(64)
     seal_flight_sound.set_volume(48)
     curtain_open_sound.set_volume(36)
     curtain_close_sound.set_volume(36)
