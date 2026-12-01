@@ -115,6 +115,7 @@ music_volume = 0.7
 effects_volume = 0.7
 curtain_open_sound = None
 curtain_close_sound = None
+dog_jump_sound = None
 curtain_sound_state = None
 settings_panel = None
 settings_bar = None
@@ -634,7 +635,8 @@ def handle_events():
                 intermission_time = 0.0
                 game_state = INTERMISSION
             else:
-                dog_performance.handle_performance_event(event, game_ui)
+                if dog_performance.handle_performance_event(event, game_ui):
+                    dog_jump_sound.play()
                 if game_ui.is_failed():
                     game_state = GAME_OVER
             continue
@@ -2420,7 +2422,7 @@ def main():
     global flower_image, confetti_image
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
-    global curtain_open_sound, curtain_close_sound
+    global curtain_open_sound, curtain_close_sound, dog_jump_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2444,6 +2446,7 @@ def main():
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
     curtain_open_sound = load_wav(asset_path('bgm', '30927557-002_showercurtain_open_medium-124277.mp3'))
     curtain_close_sound = load_wav(asset_path('bgm', '30927557-005_showercurtain_close_medium-124281.mp3'))
+    dog_jump_sound = load_wav(asset_path('bgm', 'freesound_gamestudio-bar-increase-cartoon-funny-jump-384919.mp3'))
     curtain_open_sound.set_volume(36)
     curtain_close_sound.set_volume(36)
     settings_panel = load_image(asset_path('ui', 'sound_ui.png'))

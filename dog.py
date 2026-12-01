@@ -323,6 +323,7 @@ class DogPerformance:
         self.jump_active = True
         self.jump_start_x = self.dog_x
         self.jump_elapsed = 0.0
+        return True
 
     def _resolve_hoop(self, hoop, grade, game_ui=None):
         if hoop['state'] != 'pending':
