@@ -173,6 +173,12 @@ curtain_call_elapsed = 0.0
 curtain_call_flowers = []
 curtain_call_flower_timer = 0.0
 flower_image = None
+confetti_image = None
+curtain_call_confetti = []
+# 원본 이미지에서 다른 조각과 겹치지 않는 색종이 영역 (왼쪽, 위, 너비, 높이).
+CONFETTI_FRAMES = ((50, 70, 50, 55), (289, 15, 80, 70),
+                   (1008, 42, 65, 72), (1290, 15, 43, 50),
+                   (1480, 25, 45, 50), (1300, 500, 40, 40))
 final_score_elapsed = 0.0
 final_result_font = None
 final_result_detail_font = None
@@ -975,6 +981,24 @@ def update(dt):
         if curtain_call_elapsed == 0:
             curtain_call_flowers.clear()
             curtain_call_flower_timer = 0.0
+            curtain_call_confetti.clear()
+            for _ in range(45):
+                curtain_call_confetti.append({
+                    'x': random.uniform(20, SCREEN_WIDTH - 20),
+                    'y': random.uniform(SCREEN_HEIGHT, SCREEN_HEIGHT + 700),
+                    'speed': random.uniform(65, 125),
+                    'phase': random.uniform(0, math.tau),
+                    'angle': random.uniform(0, math.tau),
+                    'spin': random.uniform(-2.5, 2.5),
+                    'size': random.uniform(14, 25),
+                    'frame': random.choice(CONFETTI_FRAMES),
+                })
+        for piece in curtain_call_confetti:
+            piece['y'] -= piece['speed'] * dt
+            piece['angle'] += piece['spin'] * dt
+            if piece['y'] < -30:
+                piece['y'] = SCREEN_HEIGHT + random.uniform(20, 160)
+                piece['x'] = random.uniform(20, SCREEN_WIDTH - 20)
         update_curtain_call_flowers(dt)
         # 이 시계로 커튼 진행과 동물 애니메이션을 함께 계산하므로
         # 안내 문구가 나온 뒤에도 계속 흘러야 캐릭터가 멈추지 않는다.
@@ -2132,6 +2156,7 @@ def draw_curtain_call():
     )
 
     draw_curtain_call_flowers()
+    draw_curtain_call_confetti()
 
     progress = min(curtain_call_elapsed / CURTAIN_CALL_OPEN_DURATION, 1.0)
     move_distance = CURTAIN_MOVE_DISTANCE * smooth_step(progress)
@@ -2167,6 +2192,17 @@ def draw_curtain_call():
         '타이틀로 돌아가기',
         (104, 58, 39)
     )
+
+
+def draw_curtain_call_confetti():
+    for piece in curtain_call_confetti:
+        left, top, width, height = piece['frame']
+        sway = math.sin(curtain_call_elapsed * 2 + piece['phase']) * 18
+        confetti_image.clip_composite_draw(
+            left, confetti_image.h - top - height, width, height,
+            piece['angle'], '', piece['x'] + sway, piece['y'],
+            piece['size'] * width / height, piece['size']
+        )
 
 
 def curtain_call_audience_count():
@@ -2352,7 +2388,7 @@ def main():
     global running, game_state
     global title_image, ready_image, play_image, play_open_image
     global audience_image
-    global flower_image
+    global flower_image, confetti_image
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
     global curtain_left, curtain_right
@@ -2403,6 +2439,7 @@ def main():
     )
     audience_image = load_image(asset_path('background', 'people.png'))
     flower_image = load_image(asset_path('props', 'flower.png'))
+    confetti_image = load_image(asset_path('props', 'Confetti.png'))
     title_music = load_music(
         asset_path('bgm', '102 - New Year\'s Day.mp3')
     )
