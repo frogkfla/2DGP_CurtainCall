@@ -135,6 +135,7 @@ prop_place_sound = None
 prop_drag_sound = None
 game_over_sound = None
 performance_finish_sound = None
+performance_failure_sound = None
 prop_drag_channel = -1
 curtain_call_applause_channel = -1
 curtain_sound_state = None
@@ -662,6 +663,7 @@ def handle_events():
             else:
                 if dog_performance.handle_performance_event(event, game_ui):
                     dog_jump_sound.play()
+                play_dog_failure_sounds()
                 if game_ui.is_failed():
                     game_state = GAME_OVER
             continue
@@ -763,6 +765,13 @@ def handle_events():
 # --------------------------------------------------
 # 게임 업데이트
 # --------------------------------------------------
+
+def play_dog_failure_sounds():
+    for hoop in dog_performance.hoops:
+        if hoop['state'] == 'failed' and not hoop.get('failure_sound_played'):
+            performance_failure_sound.play()
+            hoop['failure_sound_played'] = True
+
 
 def apply_music_volume():
     if game_state in (OPENING, DOG_OPENING, SEAL_OPENING, CAT_OPENING, BEAR_OPENING):
@@ -1019,6 +1028,7 @@ def update(dt):
             bear_spotlight_unlit_elapsed += dt
             if bear_spotlight_unlit_elapsed >= BEAR_UNLIT_PENALTY_INTERVAL:
                 game_ui.add_boredom(BEAR_UNLIT_PENALTY)
+                performance_failure_sound.play()
                 bear_spotlight_unlit_elapsed -= (
                     BEAR_UNLIT_PENALTY_INTERVAL
                 )
@@ -1029,6 +1039,7 @@ def update(dt):
                     >= BEAR_REPEAT_UNLIT_PENALTY_INTERVAL
                 ):
                     game_ui.add_boredom(BEAR_UNLIT_PENALTY)
+                    performance_failure_sound.play()
                     bear_spotlight_unlit_elapsed -= (
                         BEAR_REPEAT_UNLIT_PENALTY_INTERVAL
                     )
@@ -1147,6 +1158,7 @@ def update(dt):
     elif game_state == DOG_PLAY:
         was_arrived = dog_performance.arrived
         dog_performance.update_performance(dt, game_ui)
+        play_dog_failure_sounds()
         if not was_arrived and dog_performance.arrived:
             performance_finish_sound.play()
         if game_ui.is_failed():
@@ -1167,6 +1179,8 @@ def update(dt):
         seal_performance.update(dt, game_ui)
         if previous_phase == 'flying' and seal_performance.phase == 'balancing':
             seal_catch_sound.play()
+        if (previous_phase == 'flying' and seal_performance.phase == 'miss') or (previous_phase == 'balancing' and seal_performance.phase == 'falling'):
+            performance_failure_sound.play()
         if previous_phase != 'caught' and seal_performance.phase == 'caught':
             performance_finish_sound.play()
         if game_ui.is_failed():
@@ -1192,6 +1206,9 @@ def update(dt):
         if previous_phase != 'ending' and cat_performance.phase == 'ending':
             performance_finish_sound.play()
         for state in cat_performance.plate_states.values():
+            if state['fallen'] and not state.get('failure_sound_played'):
+                performance_failure_sound.play()
+                state['failure_sound_played'] = True
             if state['fallen'] and state['fall_elapsed'] >= 0.7 and not state.get('break_sound_played'):
                 cat_plate_break_sound.play()
                 state['break_sound_played'] = True
@@ -2536,7 +2553,7 @@ def main():
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
     global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
     global game_over_sound
-    global performance_finish_sound
+    global performance_finish_sound, performance_failure_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2577,6 +2594,7 @@ def main():
     prop_place_sound = load_wav(asset_path('bgm', 'freesound_community-sliding-chair-47711.mp3'))
     game_over_sound = load_wav(asset_path('bgm', 'universfield-marimba-game-over-250960.mp3'))
     performance_finish_sound = load_wav(asset_path('bgm', 'amazed-animal-crossing.mp3'))
+    performance_failure_sound = load_wav(asset_path('bgm', 'chisper-8-bit-error-buzz-634755.mp3'))
     prop_drag_sound = prop_place_sound
     button_click_sound.set_volume(64)
     bear_jump_sound.set_volume(64)
