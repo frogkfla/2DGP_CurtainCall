@@ -990,13 +990,24 @@ def update_audience(dt):
 
 
 def draw_audience():
+    # 원본 무대의 의자 중심에 맞춰 관객을 배치한다.
+    seat_centers = (55, 156, 254, 355, 447, 543, 643, 734, 838,
+                    944, 1038, 1134, 1234, 1328, 1426, 1529, 1621)
     for index, opacity in enumerate(audience_opacity):
         if opacity <= 0:
             continue
         audience_image.opacify(opacity)
-        x = (index + 0.5) * SCREEN_WIDTH / len(audience_opacity)
-        audience_image.draw(x, 32, 90, 75)
+        x = seat_centers[index] * SCREEN_WIDTH / 1672
+        height = 70 if index % 3 == 0 else 62
+        audience_image.draw(x, 31, height * 1.15, height)
     audience_image.opacify(1.0)
+    # 의자 등받이를 관객 앞에 다시 그려 앉아 있는 것처럼 보이게 한다.
+    chair_height = 19
+    source_height = round(play_image.h * chair_height / SCREEN_HEIGHT)
+    play_image.clip_draw(
+        0, 0, play_image.w, source_height,
+        SCREEN_WIDTH / 2, chair_height / 2, SCREEN_WIDTH, chair_height
+    )
 
 
 def draw_start_button():
