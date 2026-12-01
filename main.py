@@ -1090,9 +1090,9 @@ def draw_start_button():
         START_BUTTON_DRAW_SIZE
     )
     start_button_font.draw(
-        BUTTON_X - 45,
+        BUTTON_X - 54,
         BUTTON_Y,
-        '게임 시작',
+        '공연 시작',
         (104, 58, 39)
     )
 
@@ -2414,7 +2414,7 @@ def main():
             os.path.dirname(os.path.abspath(__file__)),
             'assets', 'fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'
         ),
-        24
+        28
     )
     final_result_font = load_font(
         os.path.join(
