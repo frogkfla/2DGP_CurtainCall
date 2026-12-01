@@ -131,6 +131,7 @@ performance_result_sound = None
 button_click_sound = None
 prop_place_sound = None
 prop_drag_sound = None
+game_over_sound = None
 prop_drag_channel = -1
 curtain_call_applause_channel = -1
 curtain_sound_state = None
@@ -903,6 +904,8 @@ def update(dt):
             curtain_open_sound.play()
         elif game_state in (INTERMISSION, SEAL_CLOSING, CAT_CLOSING, BEAR_CLOSING):
             curtain_close_sound.play()
+        elif game_state == GAME_OVER:
+            game_over_sound.play()
         curtain_sound_state = game_state
     update_audience(dt)
 
@@ -2516,6 +2519,7 @@ def main():
     global cat_plate_break_sound
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
     global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
+    global game_over_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2551,6 +2555,7 @@ def main():
     performance_result_sound = load_wav(asset_path('bgm', 'benkirb-shine-1-268902.mp3'))
     button_click_sound = load_wav(asset_path('bgm', 'universfield-bubble-pop-05-323639.mp3'))
     prop_place_sound = load_wav(asset_path('bgm', 'freesound_community-sliding-chair-47711.mp3'))
+    game_over_sound = load_wav(asset_path('bgm', 'universfield-marimba-game-over-250960.mp3'))
     prop_drag_sound = prop_place_sound
     button_click_sound.set_volume(64)
     bear_jump_sound.set_volume(64)
