@@ -128,6 +128,7 @@ bear_bicycle_channel = -1
 curtain_call_applause = None
 final_star_sound = None
 performance_result_sound = None
+button_click_sound = None
 curtain_call_applause_channel = -1
 curtain_sound_state = None
 settings_panel = None
@@ -427,6 +428,7 @@ def handle_events():
                         pico2d.Mix_Volume(-1, round(value * 128))
                 if event.type == SDL_MOUSEBUTTONUP and event.button == SDL_BUTTON_LEFT:
                     if settings_close_pressed and settings_close_hover:
+                        button_click_sound.play()
                         settings_open = False
                     settings_close_pressed = False
                     settings_drag = None
@@ -444,6 +446,7 @@ def handle_events():
                 settings_pressed = settings_hover
             elif event.type == SDL_MOUSEBUTTONUP and event.button == SDL_BUTTON_LEFT:
                 if settings_pressed and settings_hover:
+                    button_click_sound.play()
                     settings_open = True
                 settings_pressed = False
             if settings_hover or settings_pressed or settings_open:
@@ -710,6 +713,7 @@ def handle_events():
                         mouse_x, mouse_y
                     )
                     if return_button_pressed and return_button_hover:
+                        button_click_sound.play()
                         restart_campaign()
                     return_button_pressed = False
             continue
@@ -742,6 +746,7 @@ def handle_events():
                 )
 
                 if is_pressed and is_hover:
+                    button_click_sound.play()
                     game_state = READY
 
                 is_pressed = False
@@ -2490,7 +2495,7 @@ def main():
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
     global cat_plate_break_sound
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
-    global curtain_call_applause, final_star_sound, performance_result_sound
+    global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2524,6 +2529,8 @@ def main():
     final_star_sound = load_wav(asset_path('bgm', 'benkirb-shine-5-268908.mp3'))
     final_star_sound.set_volume(48)
     performance_result_sound = load_wav(asset_path('bgm', 'benkirb-shine-1-268902.mp3'))
+    button_click_sound = load_wav(asset_path('bgm', 'universfield-bubble-pop-05-323639.mp3'))
+    button_click_sound.set_volume(64)
     bear_jump_sound.set_volume(64)
     audio_frequency = ctypes.c_int()
     audio_format = ctypes.c_uint16()
