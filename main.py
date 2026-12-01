@@ -118,6 +118,7 @@ curtain_close_sound = None
 dog_jump_sound = None
 seal_launch_sound = None
 seal_flight_sound = None
+cat_plate_break_sound = None
 seal_flight_channel = -1
 curtain_sound_state = None
 settings_panel = None
@@ -1105,6 +1106,10 @@ def update(dt):
 
     elif game_state == CAT_READY:
         cat_performance.update_stage(dt, game_ui)
+        for state in cat_performance.plate_states.values():
+            if state['fallen'] and state['fall_elapsed'] >= 0.7 and not state.get('break_sound_played'):
+                cat_plate_break_sound.play()
+                state['break_sound_played'] = True
 
     elif game_state == CAT_CLOSING:
         cat_closing_time += dt
@@ -2441,6 +2446,7 @@ def main():
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
+    global cat_plate_break_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2467,6 +2473,7 @@ def main():
     dog_jump_sound = load_wav(asset_path('bgm', 'freesound_gamestudio-bar-increase-cartoon-funny-jump-384919.mp3'))
     seal_launch_sound = load_wav(asset_path('bgm', 'floraphonic-near-miss-swing-whoosh-7-233431.mp3'))
     seal_flight_sound = load_wav(asset_path('bgm', 'voicebosch-falling-whistle-cartoon-180579.mp3'))
+    cat_plate_break_sound = load_wav(asset_path('bgm', 'dragon-studio-glass-breaking-386153.mp3'))
     seal_flight_sound.set_volume(48)
     curtain_open_sound.set_volume(36)
     curtain_close_sound.set_volume(36)
