@@ -118,6 +118,7 @@ curtain_open_sound = None
 curtain_close_sound = None
 dog_jump_sound = None
 seal_launch_sound = None
+seal_catch_sound = None
 seal_flight_sound = None
 cat_plate_break_sound = None
 seal_flight_channel = -1
@@ -1162,6 +1163,8 @@ def update(dt):
     elif game_state == SEAL_PLAY:
         previous_phase = seal_performance.phase
         seal_performance.update(dt, game_ui)
+        if previous_phase == 'flying' and seal_performance.phase == 'balancing':
+            seal_catch_sound.play()
         if previous_phase != 'caught' and seal_performance.phase == 'caught':
             performance_finish_sound.play()
         if game_ui.is_failed():
@@ -2526,7 +2529,7 @@ def main():
     global flower_image, confetti_image
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
-    global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
+    global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound, seal_catch_sound
     global cat_plate_break_sound
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
     global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
@@ -2557,6 +2560,7 @@ def main():
     curtain_close_sound = load_wav(asset_path('bgm', '30927557-005_showercurtain_close_medium-124281.mp3'))
     dog_jump_sound = load_wav(asset_path('bgm', 'freesound_gamestudio-bar-increase-cartoon-funny-jump-384919.mp3'))
     seal_launch_sound = load_wav(asset_path('bgm', 'floraphonic-near-miss-swing-whoosh-7-233431.mp3'))
+    seal_catch_sound = load_wav(asset_path('bgm', 'universfield-bubble-pop-02-293341.mp3'))
     seal_flight_sound = load_wav(asset_path('bgm', 'voicebosch-falling-whistle-cartoon-180579.mp3'))
     cat_plate_break_sound = load_wav(asset_path('bgm', 'dragon-studio-glass-breaking-386153.mp3'))
     bear_bicycle_sound = load_wav(asset_path('bgm', 'bfcmusic-bicycle-wheel-sfx-1-304068.mp3'))
