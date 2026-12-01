@@ -733,6 +733,8 @@ def handle_events():
 def apply_music_volume():
     if game_state in (OPENING, DOG_OPENING, SEAL_OPENING, CAT_OPENING, BEAR_OPENING):
         factor = opening_time / OPENING_DURATION
+    elif game_state == CURTAIN_CALL:
+        factor = curtain_call_elapsed / CURTAIN_CALL_OPEN_DURATION
     elif game_state == INTERMISSION:
         factor = 1.0 - intermission_time / INTERMISSION_DURATION
     elif game_state == SEAL_CLOSING:
