@@ -990,7 +990,7 @@ def update(dt):
                     'phase': random.uniform(0, math.tau),
                     'angle': random.uniform(0, math.tau),
                     'spin': random.uniform(-2.5, 2.5),
-                    'size': random.uniform(14, 25),
+                    'size': random.uniform(19, 31),
                     'frame': random.choice(CONFETTI_FRAMES),
                 })
         for piece in curtain_call_confetti:
