@@ -5,6 +5,7 @@ import pico2d.pico2d as pico2d_backend
 import os
 import math
 import random
+import ctypes
 
 from mouse import Mouse
 from dialogue import Dialogue
@@ -121,6 +122,8 @@ seal_flight_sound = None
 cat_plate_break_sound = None
 seal_flight_channel = -1
 bear_bicycle_sound = None
+bear_jump_sound = None
+bear_jump_half_duration_ms = 500
 bear_bicycle_channel = -1
 curtain_sound_state = None
 settings_panel = None
@@ -1868,6 +1871,7 @@ def start_bear_action():
         bear_jump_height = random.uniform(85.0, 145.0)
         bear_is_jumping = True
         bear_is_running = False
+        pico2d.Mix_PlayChannelTimed(-1, bear_jump_sound.wav, 0, bear_jump_half_duration_ms)
         return
 
     direction = -1 if action == 'run_left' else 1
@@ -2461,7 +2465,7 @@ def main():
     global settings_font, settings_heading_font
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
     global cat_plate_break_sound
-    global bear_bicycle_sound
+    global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2490,6 +2494,15 @@ def main():
     seal_flight_sound = load_wav(asset_path('bgm', 'voicebosch-falling-whistle-cartoon-180579.mp3'))
     cat_plate_break_sound = load_wav(asset_path('bgm', 'dragon-studio-glass-breaking-386153.mp3'))
     bear_bicycle_sound = load_wav(asset_path('bgm', 'bfcmusic-bicycle-wheel-sfx-1-304068.mp3'))
+    bear_jump_sound = load_wav(asset_path('bgm', 'digitalstore07-horn-430368.mp3'))
+    bear_jump_sound.set_volume(64)
+    audio_frequency = ctypes.c_int()
+    audio_format = ctypes.c_uint16()
+    audio_channels = ctypes.c_int()
+    if pico2d.Mix_QuerySpec(ctypes.byref(audio_frequency), ctypes.byref(audio_format), ctypes.byref(audio_channels)):
+        bytes_per_second = audio_frequency.value * audio_channels.value * (audio_format.value & 0xff) // 8
+        if bytes_per_second:
+            bear_jump_half_duration_ms = max(1, round(bear_jump_sound.wav.contents.alen * 500 / bytes_per_second))
     seal_flight_sound.set_volume(48)
     curtain_open_sound.set_volume(36)
     curtain_close_sound.set_volume(36)
