@@ -102,6 +102,8 @@ play_image = None
 play_open_image = None
 audience_image = None
 AUDIENCE_ORDER = (8, 3, 13, 0, 10, 5, 15, 2, 11, 6, 16, 4, 12, 1, 14, 7, 9)
+AUDIENCE_SEAT_CENTERS = (55, 156, 254, 355, 447, 543, 643, 734, 838,
+                         944, 1038, 1134, 1234, 1328, 1426, 1529, 1621)
 audience_opacity = [1.0] * len(AUDIENCE_ORDER)
 settings_open = False
 settings_hover = False
@@ -1054,7 +1056,10 @@ def draw_background(image):
 
 
 def update_audience(dt):
-    departed = min(len(AUDIENCE_ORDER), int(game_ui.boredom * len(AUDIENCE_ORDER) / 100))
+    if game_state == CURTAIN_CALL:
+        departed = len(AUDIENCE_ORDER) - curtain_call_audience_count()
+    else:
+        departed = min(len(AUDIENCE_ORDER), int(game_ui.boredom * len(AUDIENCE_ORDER) / 100))
     hidden = set(AUDIENCE_ORDER[:departed])
     for index, opacity in enumerate(audience_opacity):
         target = 0.0 if index in hidden else 1.0
@@ -1064,13 +1069,11 @@ def update_audience(dt):
 
 def draw_audience():
     # 원본 무대의 의자 중심에 맞춰 관객을 배치한다.
-    seat_centers = (55, 156, 254, 355, 447, 543, 643, 734, 838,
-                    944, 1038, 1134, 1234, 1328, 1426, 1529, 1621)
     for index, opacity in enumerate(audience_opacity):
         if opacity <= 0:
             continue
         audience_image.opacify(opacity)
-        x = seat_centers[index] * SCREEN_WIDTH / 1672
+        x = AUDIENCE_SEAT_CENTERS[index] * SCREEN_WIDTH / 1672
         height = 70 if index % 3 == 0 else 62
         cheer_offset = 0
         if game_state == CURTAIN_CALL:
@@ -2166,11 +2169,20 @@ def draw_curtain_call():
     )
 
 
+def curtain_call_audience_count():
+    score = max(0, min(12, game_ui.total_stars))
+    return 2 + round(score * (len(AUDIENCE_ORDER) - 2) / 12)
+
+
 def update_curtain_call_flowers(dt):
     global curtain_call_flower_timer
     curtain_call_flower_timer -= dt
-    if curtain_call_flower_timer <= 0 and len(curtain_call_flowers) < 90:
-        start_x = random.uniform(90, 1190)
+    audience_count = curtain_call_audience_count()
+    flower_limit = round(90 * audience_count / len(AUDIENCE_ORDER))
+    if curtain_call_flower_timer <= 0 and len(curtain_call_flowers) < flower_limit:
+        visible_seats = AUDIENCE_ORDER[len(AUDIENCE_ORDER) - audience_count:]
+        seat = random.choice(visible_seats)
+        start_x = AUDIENCE_SEAT_CENTERS[seat] * SCREEN_WIDTH / 1672
         curtain_call_flowers.append({
             'start_x': start_x,
             'end_x': max(90, min(1190, start_x + random.uniform(-140, 140))),
@@ -2182,7 +2194,7 @@ def update_curtain_call_flowers(dt):
             'spin': random.uniform(-5, 5),
             'size': random.uniform(58, 74),
         })
-        curtain_call_flower_timer = random.uniform(0.4, 0.8)
+        curtain_call_flower_timer = random.uniform(0.4, 0.8) * len(AUDIENCE_ORDER) / audience_count
     for flower in curtain_call_flowers:
         flower['elapsed'] = min(flower['duration'], flower['elapsed'] + dt)
 
