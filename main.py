@@ -132,6 +132,7 @@ button_click_sound = None
 prop_place_sound = None
 prop_drag_sound = None
 game_over_sound = None
+performance_finish_sound = None
 prop_drag_channel = -1
 curtain_call_applause_channel = -1
 curtain_sound_state = None
@@ -1047,6 +1048,7 @@ def update(dt):
             bear_y = BEAR_STAGE_BASE_Y
             bear_finish_elapsed = 0.0
             game_state = BEAR_FINISH
+            performance_finish_sound.play()
         else:
             bear_animation_elapsed += dt
             if bear_is_jumping or bear_is_running:
@@ -1140,7 +1142,10 @@ def update(dt):
             game_state = DOG_READY
 
     elif game_state == DOG_PLAY:
+        was_arrived = dog_performance.arrived
         dog_performance.update_performance(dt, game_ui)
+        if not was_arrived and dog_performance.arrived:
+            performance_finish_sound.play()
         if game_ui.is_failed():
             game_state = GAME_OVER
 
@@ -1155,7 +1160,10 @@ def update(dt):
             game_state = SEAL_PLAY
 
     elif game_state == SEAL_PLAY:
+        previous_phase = seal_performance.phase
         seal_performance.update(dt, game_ui)
+        if previous_phase != 'caught' and seal_performance.phase == 'caught':
+            performance_finish_sound.play()
         if game_ui.is_failed():
             game_state = GAME_OVER
 
@@ -1174,7 +1182,10 @@ def update(dt):
             game_state = CAT_READY
 
     elif game_state == CAT_READY:
+        previous_phase = cat_performance.phase
         cat_performance.update_stage(dt, game_ui)
+        if previous_phase != 'ending' and cat_performance.phase == 'ending':
+            performance_finish_sound.play()
         for state in cat_performance.plate_states.values():
             if state['fallen'] and state['fall_elapsed'] >= 0.7 and not state.get('break_sound_played'):
                 cat_plate_break_sound.play()
@@ -2520,6 +2531,7 @@ def main():
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
     global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
     global game_over_sound
+    global performance_finish_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2556,6 +2568,7 @@ def main():
     button_click_sound = load_wav(asset_path('bgm', 'universfield-bubble-pop-05-323639.mp3'))
     prop_place_sound = load_wav(asset_path('bgm', 'freesound_community-sliding-chair-47711.mp3'))
     game_over_sound = load_wav(asset_path('bgm', 'universfield-marimba-game-over-250960.mp3'))
+    performance_finish_sound = load_wav(asset_path('bgm', 'amazed-animal-crossing.mp3'))
     prop_drag_sound = prop_place_sound
     button_click_sound.set_volume(64)
     bear_jump_sound.set_volume(64)
