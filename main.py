@@ -129,6 +129,9 @@ curtain_call_applause = None
 final_star_sound = None
 performance_result_sound = None
 button_click_sound = None
+prop_place_sound = None
+prop_drag_sound = None
+prop_drag_channel = -1
 curtain_call_applause_channel = -1
 curtain_sound_state = None
 settings_panel = None
@@ -795,6 +798,7 @@ def update(dt):
     global seal_flight_channel
     global bear_bicycle_channel
     global curtain_call_applause_channel
+    global prop_drag_channel
 
     tutorial_music_states = (
         READY, TUTORIAL, TUTORIAL_PREP, OPENING,
@@ -844,6 +848,22 @@ def update(dt):
             pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
 
     game_ui.update(dt)
+    prop_dragging = (
+        (game_state == TUTORIAL_PREP and tutorial_prep.dragging)
+        or (game_state == CHAPTER1_PREP and dog_performance.drag_kind is not None)
+        or (game_state == SEAL_PREP and seal_performance.drag_kind is not None)
+        or (game_state == CAT_PREP and cat_performance.drag_kind is not None)
+    )
+    if not prop_dragging and prop_drag_channel >= 0:
+        pico2d.Mix_HaltChannel(prop_drag_channel)
+        prop_drag_channel = -1
+    elif prop_dragging and settings_open and prop_drag_channel >= 0:
+        pico2d.Mix_Pause(prop_drag_channel)
+    elif prop_dragging and not settings_open:
+        if prop_drag_channel < 0:
+            prop_drag_channel = pico2d.Mix_PlayChannel(-1, prop_drag_sound.wav, -1)
+        else:
+            pico2d.Mix_Resume(prop_drag_channel)
     if game_state != CURTAIN_CALL and curtain_call_applause_channel >= 0:
         pico2d.Mix_HaltChannel(curtain_call_applause_channel)
         curtain_call_applause_channel = -1
@@ -2495,7 +2515,7 @@ def main():
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
     global cat_plate_break_sound
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
-    global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound
+    global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2530,6 +2550,8 @@ def main():
     final_star_sound.set_volume(48)
     performance_result_sound = load_wav(asset_path('bgm', 'benkirb-shine-1-268902.mp3'))
     button_click_sound = load_wav(asset_path('bgm', 'universfield-bubble-pop-05-323639.mp3'))
+    prop_place_sound = load_wav(asset_path('bgm', 'freesound_community-sliding-chair-47711.mp3'))
+    prop_drag_sound = prop_place_sound
     button_click_sound.set_volume(64)
     bear_jump_sound.set_volume(64)
     audio_frequency = ctypes.c_int()
@@ -2539,6 +2561,14 @@ def main():
         bytes_per_second = audio_frequency.value * audio_channels.value * (audio_format.value & 0xff) // 8
         if bytes_per_second:
             bear_jump_half_duration_ms = max(1, round(bear_jump_sound.wav.contents.alen * 500 / bytes_per_second))
+            chunk = prop_place_sound.wav.contents
+            if chunk.alen > bytes_per_second:
+                start = ctypes.addressof(chunk.abuf.contents) + bytes_per_second
+                samples = ctypes.cast(start, ctypes.POINTER(ctypes.c_uint8))
+                trimmed = pico2d.Mix_QuickLoad_RAW(samples, chunk.alen - bytes_per_second)
+                if trimmed:
+                    prop_drag_sound = pico2d.Wav(trimmed)
+    prop_drag_sound.set_volume(64)
     seal_flight_sound.set_volume(48)
     curtain_open_sound.set_volume(36)
     curtain_close_sound.set_volume(36)

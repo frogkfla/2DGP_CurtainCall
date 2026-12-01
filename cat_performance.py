@@ -380,6 +380,7 @@ class CatPerformance:
         elif event.type == SDL_MOUSEBUTTONUP and self.drag_kind is not None:
             if event.button != SDL_BUTTON_LEFT:
                 return False
+            placed = False
             x = event.x + self.drag_offset_x
             y = 720 - event.y + self.drag_offset_y
             kind, index = self.drag_kind, self.drag_index
@@ -391,6 +392,7 @@ class CatPerformance:
             elif kind == 'stick':
                 pos = self._resolve_stick_drop(x, y)
                 if pos:
+                    placed = True
                     self.stick_slots[index] = pos[0]
                     self.items[kind][index] = {'x': pos[1], 'y': pos[2]}
                     if self.items['plate'][index] is not None:
@@ -405,6 +407,7 @@ class CatPerformance:
             else:
                 pos = self._resolve_plate_drop(x, y)
                 if pos:
+                    placed = True
                     # 막대 번호와 관계없이, 목표 위치에 해당하는 막대 칸에 접시를 저장.
                     stick_index = min(
                         (i for i, stick in enumerate(self.items['stick']) if stick is not None),
@@ -426,6 +429,7 @@ class CatPerformance:
             self.drag_from_palette = False
             self.drag_origin = None
             self.drag_offset_x = self.drag_offset_y = 0.0
+            return placed
         return False
 
     def update_preparation(self, dt):
