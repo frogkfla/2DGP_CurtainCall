@@ -2036,7 +2036,10 @@ def draw_final_score():
                 result_star_fill if star_index < result
                 else result_star_empty
             )
-            star_image.draw(440 + star_index * 50, y + 12, 42, 42)
+            star_image.draw(
+                440 + star_index * 50, y + 12,
+                42 * star_image.w / star_image.h, 42
+            )
 
     if final_score_elapsed >= FINAL_SCORE_REVEAL_DURATION:
         final_result_font.draw(
@@ -2064,7 +2067,7 @@ def draw_final_score():
             star_image.draw(
                 690 + star_index * 49,
                 385 + 75 * arc_position,
-                36,
+                36 * star_image.w / star_image.h,
                 36
             )
         if final_score_elapsed >= FINAL_SCORE_COMPLETE_DURATION:
