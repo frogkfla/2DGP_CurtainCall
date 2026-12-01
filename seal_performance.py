@@ -396,6 +396,7 @@ class SealPerformance:
                 )
             elif event.key == SDLK_SPACE and self.ball_loaded:
                 self._launch()
+                return True
         elif self.phase == 'miss' and event.key == SDLK_r:
             if self.launch_attempts < self.MAX_LAUNCH_ATTEMPTS:
                 self.ball_loaded = True
