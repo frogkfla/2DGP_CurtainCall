@@ -403,7 +403,7 @@ def handle_events():
                     value = max(0.0, min(1.0, (x - 598) / 208))
                     if settings_drag == 'music':
                         music_volume = value
-                        pico2d.Mix_VolumeMusic(round(value * 128))
+                        apply_music_volume()
                     else:
                         effects_volume = value
                         pico2d.Mix_Volume(-1, round(value * 128))
@@ -730,6 +730,22 @@ def handle_events():
 # 게임 업데이트
 # --------------------------------------------------
 
+def apply_music_volume():
+    if game_state in (OPENING, DOG_OPENING, SEAL_OPENING, CAT_OPENING, BEAR_OPENING):
+        factor = opening_time / OPENING_DURATION
+    elif game_state == INTERMISSION:
+        factor = 1.0 - intermission_time / INTERMISSION_DURATION
+    elif game_state == SEAL_CLOSING:
+        factor = 1.0 - seal_closing_time / SEAL_CLOSING_DURATION
+    elif game_state == CAT_CLOSING:
+        factor = 1.0 - cat_closing_time / SEAL_CLOSING_DURATION
+    elif game_state == BEAR_CLOSING:
+        factor = 1.0 - bear_closing_elapsed / SEAL_CLOSING_DURATION
+    else:
+        factor = 1.0
+    pico2d.Mix_VolumeMusic(round(128 * music_volume * max(0.0, min(1.0, factor))))
+
+
 def update(dt):
     global game_state, opening_time, intermission_time
     global seal_closing_time
@@ -756,7 +772,7 @@ def update(dt):
         CHAPTER1_PREP, SEAL_PREP, CAT_PREP, BEAR_PREP
     )
     performance_music_states = (
-        DOG_OPENING, DOG_PLAY, DOG_READY,
+        DOG_OPENING, DOG_PLAY, DOG_READY, INTERMISSION,
         SEAL_OPENING, SEAL_PLAY, SEAL_CLOSING,
         CAT_OPENING, CAT_READY, CAT_CLOSING,
         BEAR_OPENING, BEAR_PLAY, BEAR_FINISH, BEAR_RESULT, BEAR_CLOSING
@@ -777,6 +793,7 @@ def update(dt):
     else:
         wanted_music = None
 
+    apply_music_volume()
     if wanted_music is not active_music:
         if active_music is not None:
             active_music.stop()
