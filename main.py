@@ -122,6 +122,7 @@ seal_performance = None
 cat_performance = None
 guide_font = None
 control_dialogue_font = None
+control_arrow_font = None
 mouse_ui_image = None
 control_dialogue_image = None
 tutorial_end_dialogue = None
@@ -1196,11 +1197,8 @@ def draw_tutorial_control_bubble(dialogue_to_show=None, prompt=None, hint=None):
         )
         first_line_y = 123 + (len(prompt_lines) - 1) * 9
         for i, text_line in enumerate(prompt_lines):
-            control_dialogue_font.draw(
-                135,
-                first_line_y - i * 18,
-                text_line,
-                (104, 58, 39)
+            draw_control_prompt_line(
+                135, first_line_y - i * 18, text_line
             )
         if hint:
             tutorial_end_dialogue.hint_font.draw(
@@ -1234,6 +1232,37 @@ def draw_tutorial_control_bubble(dialogue_to_show=None, prompt=None, hint=None):
         hint,
         (125, 85, 60)
     )
+
+
+def draw_control_prompt_line(x, y, text_line):
+    """기본 안내 폰트와 방향키 기호 폰트를 한 줄에 섞어 그린다."""
+    arrow_keys = '←↑→↓'
+    run = ''
+    cursor_x = x
+
+    def draw_run(value):
+        nonlocal cursor_x
+        if not value:
+            return
+        control_dialogue_font.draw(
+            cursor_x, y, value, (104, 58, 39)
+        )
+        cursor_x += sum(
+            5 if char == ' ' else (16 if ord(char) > 127 else 9)
+            for char in value
+        )
+
+    for char in text_line:
+        if char in arrow_keys:
+            draw_run(run)
+            run = ''
+            control_arrow_font.draw(
+                cursor_x, y, char, (104, 58, 39)
+            )
+            cursor_x += 16
+        else:
+            run += char
+    draw_run(run)
 
 
 def draw_chapter1_intro():
@@ -2131,6 +2160,7 @@ def main():
     global dog_performance, seal_performance, cat_performance
     global guide_font
     global control_dialogue_font
+    global control_arrow_font
     global final_result_font, final_result_detail_font, final_result_total_font
     global result_star_fill, result_star_empty
     global title_music, tutorial_music, preparation_music, performance_music
@@ -2221,6 +2251,10 @@ def main():
             os.path.dirname(os.path.abspath(__file__)),
             'assets', 'fonts', 'Griun_Fromsol-Rg.ttf'
         ),
+        16
+    )
+    control_arrow_font = load_font(
+        'C:/Windows/Fonts/seguisym.ttf',
         16
     )
     return_button_font = load_font(
