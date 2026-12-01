@@ -74,7 +74,7 @@ class DogPerformance:
         # 준비 화면에서도 후프는 강아지 달리기 선에 놓인다.
         self.palette_x = 125
         self.palette_width = self.PALETTE_HOOP_WIDTH
-        self.palette_y = self.HOOP_FLOOR_Y + self.palette_height / 2 + 45
+        self.palette_y = self.HOOP_FLOOR_Y + self.palette_height / 2 + 35
         self.stage_left = 160
         self.stage_right = 1120
 
