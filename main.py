@@ -114,6 +114,7 @@ effects_volume = 0.7
 settings_panel = None
 settings_bar = None
 settings_close_image = None
+settings_icon = None
 settings_font = None
 settings_heading_font = None
 
@@ -408,7 +409,7 @@ def handle_events():
 
         if game_state == TITLE and event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP):
             x, y = event.x, SCREEN_HEIGHT - event.y
-            settings_hover = 1010 <= x <= 1190 and 45 <= y <= 105
+            settings_hover = 1178 <= x <= 1242 and 43 <= y <= 107
             if event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
                 settings_pressed = settings_hover
             elif event.type == SDL_MOUSEBUTTONUP and event.button == SDL_BUTTON_LEFT:
@@ -1098,7 +1099,8 @@ def draw_start_button():
 def draw_title():
     draw_background(title_image)
     draw_start_button()
-    draw_settings_button(1100, 75, settings_hover, settings_pressed, '환경 설정')
+    size = 58 if settings_pressed and settings_hover else (70 if settings_hover else 64)
+    settings_icon.draw(1210, 75, size, size)
 
 
 def draw_settings_button(x, y, hover, pressed, label):
@@ -2273,7 +2275,7 @@ def main():
     global running, game_state
     global title_image, ready_image, play_image, play_open_image
     global audience_image
-    global settings_panel, settings_bar, settings_close_image
+    global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
@@ -2299,6 +2301,7 @@ def main():
     settings_panel = load_image(asset_path('ui', 'sound_ui.png'))
     settings_bar = load_image(asset_path('ui', 'sound_bar.png'))
     settings_close_image = load_image(asset_path('ui', 'close.png'))
+    settings_icon = load_image(asset_path('ui', 'sound.png'))
     settings_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 20)
     settings_heading_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 32)
     pico2d.Mix_VolumeMusic(round(music_volume * 128))
