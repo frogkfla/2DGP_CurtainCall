@@ -125,6 +125,8 @@ bear_bicycle_sound = None
 bear_jump_sound = None
 bear_jump_half_duration_ms = 500
 bear_bicycle_channel = -1
+curtain_call_applause = None
+curtain_call_applause_channel = -1
 curtain_sound_state = None
 settings_panel = None
 settings_bar = None
@@ -785,6 +787,7 @@ def update(dt):
     global curtain_sound_state
     global seal_flight_channel
     global bear_bicycle_channel
+    global curtain_call_applause_channel
 
     tutorial_music_states = (
         READY, TUTORIAL, TUTORIAL_PREP, OPENING,
@@ -834,6 +837,16 @@ def update(dt):
             pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
 
     game_ui.update(dt)
+    if game_state != CURTAIN_CALL and curtain_call_applause_channel >= 0:
+        pico2d.Mix_HaltChannel(curtain_call_applause_channel)
+        curtain_call_applause_channel = -1
+    elif game_state == CURTAIN_CALL and settings_open and curtain_call_applause_channel >= 0:
+        pico2d.Mix_Pause(curtain_call_applause_channel)
+    elif game_state == CURTAIN_CALL and not settings_open:
+        if curtain_call_applause_channel < 0:
+            curtain_call_applause_channel = pico2d.Mix_PlayChannel(-1, curtain_call_applause.wav, -1)
+        else:
+            pico2d.Mix_Resume(curtain_call_applause_channel)
     bear_moving = game_state == BEAR_PLAY and (bear_is_running or bear_is_jumping)
     if not bear_moving and bear_bicycle_channel >= 0:
         pico2d.Mix_HaltChannel(bear_bicycle_channel)
@@ -2466,6 +2479,7 @@ def main():
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound
     global cat_plate_break_sound
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
+    global curtain_call_applause
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2495,6 +2509,7 @@ def main():
     cat_plate_break_sound = load_wav(asset_path('bgm', 'dragon-studio-glass-breaking-386153.mp3'))
     bear_bicycle_sound = load_wav(asset_path('bgm', 'bfcmusic-bicycle-wheel-sfx-1-304068.mp3'))
     bear_jump_sound = load_wav(asset_path('bgm', 'digitalstore07-horn-430368.mp3'))
+    curtain_call_applause = load_wav(asset_path('bgm', 'freesound_community-applause-small-audience-97257.mp3'))
     bear_jump_sound.set_volume(64)
     audio_frequency = ctypes.c_int()
     audio_format = ctypes.c_uint16()
