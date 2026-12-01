@@ -1235,8 +1235,8 @@ def draw_tutorial_control_bubble(dialogue_to_show=None, prompt=None, hint=None):
 
 
 def draw_control_prompt_line(x, y, text_line):
-    """기본 안내 폰트와 방향키 기호 폰트를 한 줄에 섞어 그린다."""
-    arrow_keys = '←↑→↓'
+    """기본 안내 폰트와 별도 기호 폰트를 한 줄에 섞어 그린다."""
+    special_symbols = '←↑→↓!！'
     run = ''
     cursor_x = x
 
@@ -1253,13 +1253,13 @@ def draw_control_prompt_line(x, y, text_line):
         )
 
     for char in text_line:
-        if char in arrow_keys:
+        if char in special_symbols:
             draw_run(run)
             run = ''
             control_arrow_font.draw(
                 cursor_x, y, char, (104, 58, 39)
             )
-            cursor_x += 16
+            cursor_x += 16 if char != '!' else 9
         else:
             run += char
     draw_run(run)
