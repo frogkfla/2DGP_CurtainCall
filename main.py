@@ -2373,10 +2373,10 @@ def main():
         asset_path('ui', 'title_return_button_pressed.png')
     )
     result_star_fill = load_image(
-        asset_path('ui', 'star_fill.png')
+        asset_path('ui', 'star2_fill.png')
     )
     result_star_empty = load_image(
-        asset_path('ui', 'star_empty.png')
+        asset_path('ui', 'star2_empty.png')
     )
 
     mouse_ui_image = load_image(
