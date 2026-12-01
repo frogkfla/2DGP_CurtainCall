@@ -1064,7 +1064,11 @@ def draw_audience():
         audience_image.opacify(opacity)
         x = seat_centers[index] * SCREEN_WIDTH / 1672
         height = 70 if index % 3 == 0 else 62
-        audience_image.draw(x, 31, height * 1.15, height)
+        cheer_offset = 0
+        if game_state == CURTAIN_CALL:
+            # 관객마다 박자를 조금씩 달리해 환호하며 들썩이는 모습.
+            cheer_offset = max(0, math.sin(curtain_call_elapsed * 7 + index * 1.4)) * 7
+        audience_image.draw(x, 31 + cheer_offset, height * 1.15, height)
     audience_image.opacify(1.0)
     # 의자 등받이를 관객 앞에 다시 그려 앉아 있는 것처럼 보이게 한다.
     chair_height = 19
