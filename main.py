@@ -380,16 +380,16 @@ def handle_events():
                 settings_drag = None
             elif event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP):
                 x, y = event.x, SCREEN_HEIGHT - event.y
-                settings_close_hover = 560 <= x <= 720 and 211 <= y <= 259
+                settings_close_hover = 560 <= x <= 720 and 228 <= y <= 276
                 if event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
                     settings_close_pressed = settings_close_hover
-                    if 614 <= x <= 846:
-                        if 376 <= y <= 420:
+                    if 586 <= x <= 818:
+                        if 369 <= y <= 413:
                             settings_drag = 'music'
-                        elif 310 <= y <= 354:
+                        elif 305 <= y <= 349:
                             settings_drag = 'effects'
                 if settings_drag and event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN):
-                    value = max(0.0, min(1.0, (x - 626) / 208))
+                    value = max(0.0, min(1.0, (x - 598) / 208))
                     if settings_drag == 'music':
                         music_volume = value
                         pico2d.Mix_VolumeMusic(round(value * 128))
@@ -1110,16 +1110,16 @@ def draw_settings_button(x, y, hover, pressed, label):
 
 
 def draw_settings():
-    settings_panel.draw(640, 360, 560, 342)
-    settings_heading_font.draw(568, 463, '환경 설정', (104, 58, 39))
-    for label, y, volume in (('배경음악', 398, music_volume), ('효과음', 332, effects_volume)):
+    settings_panel.draw(640, 360, 530, 324)
+    settings_heading_font.draw(568, 457, '환경 설정', (104, 58, 39))
+    for label, y, volume in (('배경음악', 391, music_volume), ('효과음', 327, effects_volume)):
         settings_font.draw(476, y, label, (104, 58, 39))
-        settings_bar.clip_draw(100, 480, 1970, 170, 730, y, 224, 25)
+        settings_bar.clip_draw(100, 480, 1970, 170, 702, y, 224, 25)
         if volume > 0:
             width = max(1, round(1830 * volume))
-            settings_bar.clip_draw(165, 302, width, 105, 626 + 104 * volume, y, 208 * volume, 16)
-        settings_bar.clip_draw(985, 35, 200, 205, 626 + 208 * volume, y, 30, 30)
-    draw_settings_button(640, 235, settings_close_hover, settings_close_pressed, '닫기')
+            settings_bar.clip_draw(165, 302, width, 105, 598 + 104 * volume, y, 208 * volume, 16)
+        settings_bar.clip_draw(985, 35, 200, 205, 598 + 208 * volume, y, 30, 30)
+    draw_settings_button(640, 252, settings_close_hover, settings_close_pressed, '닫기')
 
 
 def draw_ready():
