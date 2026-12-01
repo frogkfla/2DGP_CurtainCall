@@ -121,6 +121,7 @@ seal_launch_sound = None
 seal_catch_sound = None
 seal_flight_sound = None
 cat_plate_break_sound = None
+cat_plate_spin_sound = None
 seal_flight_channel = -1
 bear_bicycle_sound = None
 bear_jump_sound = None
@@ -637,7 +638,8 @@ def handle_events():
                 elif event.key in (SDLK_RETURN, SDLK_KP_ENTER):
                     cat_performance.begin_stage()
                 else:
-                    cat_performance.handle_performance_event(event, game_ui)
+                    if cat_performance.handle_performance_event(event, game_ui):
+                        pico2d.Mix_PlayChannelTimed(-1, cat_plate_spin_sound.wav, 0, 450)
 
         # 단상 드래그 처리
         if game_state == TUTORIAL_PREP:
@@ -2530,7 +2532,7 @@ def main():
     global settings_panel, settings_bar, settings_close_image, settings_icon
     global settings_font, settings_heading_font
     global curtain_open_sound, curtain_close_sound, dog_jump_sound, seal_launch_sound, seal_flight_sound, seal_catch_sound
-    global cat_plate_break_sound
+    global cat_plate_break_sound, cat_plate_spin_sound
     global bear_bicycle_sound, bear_jump_sound, bear_jump_half_duration_ms
     global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
     global game_over_sound
@@ -2563,6 +2565,8 @@ def main():
     seal_catch_sound = load_wav(asset_path('bgm', 'universfield-bubble-pop-02-293341.mp3'))
     seal_flight_sound = load_wav(asset_path('bgm', 'voicebosch-falling-whistle-cartoon-180579.mp3'))
     cat_plate_break_sound = load_wav(asset_path('bgm', 'dragon-studio-glass-breaking-386153.mp3'))
+    cat_plate_spin_sound = load_wav(asset_path('bgm', 'universfield-cartoon-swirl-229171.mp3'))
+    cat_plate_spin_sound.set_volume(32)
     bear_bicycle_sound = load_wav(asset_path('bgm', 'bfcmusic-bicycle-wheel-sfx-1-304068.mp3'))
     bear_jump_sound = load_wav(asset_path('bgm', 'digitalstore07-horn-430368.mp3'))
     curtain_call_applause = load_wav(asset_path('bgm', 'freesound_community-applause-small-audience-97257.mp3'))

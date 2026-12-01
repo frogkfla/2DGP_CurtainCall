@@ -519,6 +519,7 @@ class CatPerformance:
             self.recent_message = '아직 괜찮아. 기울 때 돌려줘!'
         state['cooldown'] = self.PLATE_SPIN_COOLDOWN
         self.recent_message_time = 1.0
+        return True
 
     def update_stage(self, dt, game_ui=None):
         if self.phase in ('opening', 'playing', 'waiting'):
