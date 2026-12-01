@@ -2174,15 +2174,15 @@ def update_curtain_call_flowers(dt):
         curtain_call_flowers.append({
             'start_x': start_x,
             'end_x': max(90, min(1190, start_x + random.uniform(-140, 140))),
-            'end_y': random.uniform(120, 210),
+            'end_y': random.uniform(140, 230),
             'duration': random.uniform(1.0, 1.6),
             'elapsed': 0.0,
             'kind': random.randrange(6),
             'angle': random.uniform(-math.pi, math.pi),
             'spin': random.uniform(-5, 5),
-            'size': random.uniform(32, 42),
+            'size': random.uniform(58, 74),
         })
-        curtain_call_flower_timer = random.uniform(0.2, 0.5)
+        curtain_call_flower_timer = random.uniform(0.4, 0.8)
     for flower in curtain_call_flowers:
         flower['elapsed'] = min(flower['duration'], flower['elapsed'] + dt)
 
