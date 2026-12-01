@@ -100,6 +100,9 @@ title_image = None
 ready_image = None
 play_image = None
 play_open_image = None
+audience_image = None
+AUDIENCE_ORDER = (8, 3, 13, 0, 10, 5, 15, 2, 11, 6, 16, 4, 12, 1, 14, 7, 9)
+audience_opacity = [1.0] * len(AUDIENCE_ORDER)
 
 curtain_left = None
 curtain_right = None
@@ -717,6 +720,7 @@ def update(dt):
             pico2d.Mix_SetMusicPosition(PERFORMANCE_MUSIC_START_SECONDS)
 
     game_ui.update(dt)
+    update_audience(dt)
 
     # 튜토리얼 준비부터 본 게임 종료까지 지루함 게이지가 계속 차오른다.
     bear_is_lit_during_play = (
@@ -972,6 +976,27 @@ def draw_background(image):
         SCREEN_WIDTH,
         SCREEN_HEIGHT
     )
+    if image is play_image or image is play_open_image:
+        draw_audience()
+
+
+def update_audience(dt):
+    departed = min(len(AUDIENCE_ORDER), int(game_ui.boredom * len(AUDIENCE_ORDER) / 100))
+    hidden = set(AUDIENCE_ORDER[:departed])
+    for index, opacity in enumerate(audience_opacity):
+        target = 0.0 if index in hidden else 1.0
+        step = dt / 0.7
+        audience_opacity[index] = max(target, opacity - step) if target < opacity else min(target, opacity + step)
+
+
+def draw_audience():
+    for index, opacity in enumerate(audience_opacity):
+        if opacity <= 0:
+            continue
+        audience_image.opacify(opacity)
+        x = (index + 0.5) * SCREEN_WIDTH / len(audience_opacity)
+        audience_image.draw(x, 32, 90, 75)
+    audience_image.opacify(1.0)
 
 
 def draw_start_button():
@@ -2152,6 +2177,7 @@ def draw():
 def main():
     global running, game_state
     global title_image, ready_image, play_image, play_open_image
+    global audience_image
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2184,12 +2210,13 @@ def main():
     )
 
     play_image = load_image(
-        asset_path('background', 'circus_stage_front.png')
+        asset_path('background', 'stage_no_people.png')
     )
 
     play_open_image = load_image(
-        asset_path('background', 'circus_stage_front.png')
+        asset_path('background', 'stage_no_people.png')
     )
+    audience_image = load_image(asset_path('background', 'people.png'))
     title_music = load_music(
         asset_path('bgm', '102 - New Year\'s Day.mp3')
     )
