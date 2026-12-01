@@ -1742,7 +1742,7 @@ def draw_bear_play():
             0, math.ceil(BEAR_PERFORMANCE_DURATION - bear_play_elapsed)
         )
         draw_tutorial_control_bubble(
-            prompt='마우스를 움직여 곰에게 스포트라이트를 비춰줘!',
+            prompt='마우스로 곰을 따라가!\n스포트라이트 비춰줘!',
             hint=f'남은 시간 {remaining}초'
         )
 
