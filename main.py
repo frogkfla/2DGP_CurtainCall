@@ -138,6 +138,7 @@ performance_finish_sound = None
 performance_failure_sound = None
 dialogue_page_sound = None
 dialogue_page_source = None
+tutorial_ui_popup_sound = None
 prop_drag_channel = -1
 curtain_call_applause_channel = -1
 curtain_sound_state = None
@@ -519,7 +520,10 @@ def handle_events():
             elif game_state == TUTORIAL:
 
                 if event.key == SDLK_SPACE:
+                    previous_step = tutorial.step
                     advance_dialogue(tutorial.dialogue)
+                    if tutorial.step != previous_step and tutorial.step in (1, 2):
+                        tutorial_ui_popup_sound.play()
 
             # 튜토리얼 공연 준비
             elif game_state == TUTORIAL_PREP:
@@ -2563,6 +2567,7 @@ def main():
     global curtain_call_applause, final_star_sound, performance_result_sound, button_click_sound, prop_place_sound, prop_drag_sound
     global game_over_sound
     global performance_finish_sound, performance_failure_sound, dialogue_page_sound, dialogue_page_source
+    global tutorial_ui_popup_sound
     global curtain_left, curtain_right
     global title_return_button_normal, title_return_button_hover
     global title_return_button_pressed
@@ -2605,6 +2610,7 @@ def main():
     performance_finish_sound = load_wav(asset_path('bgm', 'amazed-animal-crossing.mp3'))
     performance_failure_sound = load_wav(asset_path('bgm', 'chisper-8-bit-error-buzz-634755.mp3'))
     dialogue_page_source = load_wav(asset_path('bgm', 'makigai_maimai-paper-245786.mp3'))
+    tutorial_ui_popup_sound = load_wav(asset_path('bgm', 'mikeaveloo-soft_pop-538611.mp3'))
     dialogue_page_sound = dialogue_page_source
     prop_drag_sound = prop_place_sound
     button_click_sound.set_volume(64)
