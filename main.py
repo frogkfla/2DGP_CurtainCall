@@ -1545,7 +1545,7 @@ def draw_tutorial_control_bubble(dialogue_to_show=None, prompt=None, hint=None):
         return
 
     visible_text = dialogue_to_show.get_wrapped_text()[:dialogue_to_show.visible_count]
-    prompt_lines = wrap_control_prompt(visible_text, max_width=210)
+    prompt_lines = wrap_control_prompt(visible_text, max_width=225)
     first_line_y = 123 + (len(prompt_lines) - 1) * 9
     for i, text_line in enumerate(prompt_lines):
         if text_line:
