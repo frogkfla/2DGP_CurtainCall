@@ -380,16 +380,16 @@ def handle_events():
                 settings_drag = None
             elif event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP):
                 x, y = event.x, SCREEN_HEIGHT - event.y
-                settings_close_hover = 540 <= x <= 740 and 145 <= y <= 205
+                settings_close_hover = 560 <= x <= 720 and 188 <= y <= 236
                 if event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
                     settings_close_pressed = settings_close_hover
-                    if 630 <= x <= 900:
-                        if 395 <= y <= 445:
+                    if 632 <= x <= 848:
+                        if 388 <= y <= 428:
                             settings_drag = 'music'
-                        elif 290 <= y <= 340:
+                        elif 304 <= y <= 344:
                             settings_drag = 'effects'
                 if settings_drag and event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN):
-                    value = max(0.0, min(1.0, (x - 645) / 240))
+                    value = max(0.0, min(1.0, (x - 644) / 192))
                     if settings_drag == 'music':
                         music_volume = value
                         pico2d.Mix_VolumeMusic(round(value * 128))
@@ -1105,21 +1105,21 @@ def draw_title():
 
 def draw_settings_button(x, y, hover, pressed, label):
     frame = 2 if pressed and hover else (1 if hover else 0)
-    settings_close_image.clip_draw(frame * 724, 240, 724, 220, x, y, 200, 60)
-    settings_font.draw(x - (38 if label == '환경 설정' else 20), y, label, (104, 58, 39))
+    settings_close_image.clip_draw(frame * 724, 240, 724, 220, x, y, 160, 48)
+    settings_font.draw(x - (32 if label == '환경 설정' else 16), y, label, (104, 58, 39))
 
 
 def draw_settings():
-    settings_panel.draw(640, 360, 820, 500)
-    settings_heading_font.draw(563, 510, '환경 설정', (104, 58, 39))
-    for label, y, volume in (('배경음악', 420, music_volume), ('효과음', 315, effects_volume)):
-        settings_font.draw(445, y, label, (104, 58, 39))
-        settings_bar.clip_draw(100, 480, 1970, 170, 765, y, 260, 24)
+    settings_panel.draw(640, 360, 656, 400)
+    settings_heading_font.draw(578, 480, '환경 설정', (104, 58, 39))
+    for label, y, volume in (('배경음악', 408, music_volume), ('효과음', 324, effects_volume)):
+        settings_font.draw(484, y, label, (104, 58, 39))
+        settings_bar.clip_draw(100, 480, 1970, 170, 740, y, 208, 19)
         if volume > 0:
             width = max(1, round(1830 * volume))
-            settings_bar.clip_draw(165, 302, width, 105, 645 + 120 * volume, y, 240 * volume, 15)
-        settings_bar.clip_draw(985, 35, 200, 205, 645 + 240 * volume, y, 30, 30)
-    draw_settings_button(640, 175, settings_close_hover, settings_close_pressed, '닫기')
+            settings_bar.clip_draw(165, 302, width, 105, 644 + 96 * volume, y, 192 * volume, 12)
+        settings_bar.clip_draw(985, 35, 200, 205, 644 + 192 * volume, y, 24, 24)
+    draw_settings_button(640, 212, settings_close_hover, settings_close_pressed, '닫기')
 
 
 def draw_ready():
@@ -2302,8 +2302,8 @@ def main():
     settings_bar = load_image(asset_path('ui', 'sound_bar.png'))
     settings_close_image = load_image(asset_path('ui', 'close.png'))
     settings_icon = load_image(asset_path('ui', 'sound.png'))
-    settings_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 20)
-    settings_heading_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 32)
+    settings_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 16)
+    settings_heading_font = load_font(asset_path('fonts', 'Hakgyoansim Dunggeunmiso TTF B.ttf'), 26)
     pico2d.Mix_VolumeMusic(round(music_volume * 128))
     pico2d.Mix_Volume(-1, round(effects_volume * 128))
 
