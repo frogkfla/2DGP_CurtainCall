@@ -67,6 +67,8 @@ class CatPerformance:
     SUCCESS_ENDING_FRAME_INTERVAL = 0.18
     SUCCESS_ENDING_THROW_FRAME = 2
     SUCCESS_ENDING_CATCH_FRAME = 6
+    SUCCESS_ENDING_JUMP_FRAME = 4
+    SUCCESS_ENDING_SOURCE_TOP = 0
     SUCCESS_ENDING_SKY_Y = 570
     CAT_ENDING_TAIL_APEX_SOURCE_X = 230
     CAT_ENDING_TAIL_APEX_SOURCE_Y = 554
@@ -700,7 +702,12 @@ class CatPerformance:
         cat_x = self.SCREEN_WIDTH - self.CAT_BACKSTAGE_X
         if self.phase == 'ending':
             self._draw_cat(
-                cat_x, frame=self.ending_frame, row=1
+                cat_x, frame=self.ending_frame, row=1,
+                source_top=(
+                    self.SUCCESS_ENDING_SOURCE_TOP
+                    if self.ending_frame == self.SUCCESS_ENDING_JUMP_FRAME
+                    else self.CAT_SOURCE_TOP
+                )
             )
         elif self.phase == 'result' and self.success_ending:
             self._draw_cat(
